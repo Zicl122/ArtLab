@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Level Up: KI</title>
+<style>
+/* VOICE: freundlich, ruhig, Du-Ansprache wie eine Expeditionsleitung
+   IDEA: ein Forschungsheft wie das Immunlabor: eine lange Seite, fünf Missionen, jede Mission ein Pfad aus Stationen
+   PICTURE: Kopfbereich in Pinnwand-Petrol mit Farbkreisen der fünf Spalten, Roboter-Begleiter, gezeichneter Stationenpfad
+   COLOUR: heller Grund #eef3f9, weiße Karten, Spaltenfarben der TaskCards-Pinnwand als Missionsfarben
+   TYPE: Systemschrift, runde Überschriften; LAYOUT: eine Spalte bis 800px, feste Punkteleiste oben */
+:root{color-scheme:light;--ink:#1f2937;--muted:#5b6678;--bg:#eef3f9;--line:#e3e9f2;--navy:#134f6c;--yel:#f4c430;--ok:#14804a;--bad:#b3261e;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,system-ui,sans-serif;
+--round:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI Variable Display",-apple-system,system-ui,sans-serif}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3,h4{font-family:var(--round);letter-spacing:-.02em;line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0 0 .8em}
+.muted{color:var(--muted)}
+button,input,textarea{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+/* Leiste oben */
+#top{position:fixed;left:0;right:0;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top)) 12px 8px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);border-bottom:1px solid var(--line)}
+.zurueck{flex:none;font:700 14px var(--font);color:#fff;background:#1f2937;text-decoration:none;padding:9px 12px;border-radius:999px;min-height:40px;display:inline-flex;align-items:center}
+.dots{display:flex;gap:6px;margin:0 auto;overflow-x:auto;scrollbar-width:none;padding:3px}
+.dots::-webkit-scrollbar{display:none}
+.dots a{position:relative;flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;text-decoration:none;font:800 14px/30px var(--round);text-align:center;transition:transform .2s}
+.dots a.on{opacity:1;transform:scale(1.15);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.dots a.done{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c)}
+/* Kopf */
+.hero{position:relative;overflow:hidden;color:#fff;width:calc(100% - 20px);max-width:1000px;margin:66px auto 0;border-radius:36px;
+ background:radial-gradient(70% 80% at 92% 4%,#4fa1a6 0,transparent 66%),radial-gradient(60% 70% at 2% 100%,#a985b6 0,transparent 66%),radial-gradient(55% 60% at 70% 106%,#d95c8a 0,transparent 68%),radial-gradient(38% 44% at 14% -6%,#f4c430 0,transparent 62%),radial-gradient(34% 42% at 104% 60%,#d8a98a 0,transparent 64%),#0d2f42;
+ box-shadow:0 24px 44px -24px rgba(19,79,108,.75),inset 0 1px 0 rgba(255,255,255,.35)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.26) 0,rgba(255,255,255,.06) 32%,rgba(255,255,255,0) 52%)}
+.hero>*{position:relative;z-index:1}
+@media(max-width:600px){.hero{border-radius:28px}}
+.hin{position:relative;max-width:800px;margin:0 auto;padding:26px clamp(18px,4vw,34px) 60px}
+.pill{display:inline-block;background:var(--yel);color:#3b2f00;padding:6px 14px;border-radius:999px;font:800 12.5px var(--font);letter-spacing:.06em;text-transform:uppercase;transform:rotate(-2.5deg);box-shadow:0 3px 8px -3px rgba(0,0,0,.35)}
+.src{display:block;width:fit-content;font-size:13px;line-height:1.45;color:#d5e6ee;margin:0 0 16px;padding:10px 16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:18px;max-width:640px}
+.src b{color:#fff;font-weight:700}
+.hero h1{font-size:clamp(48px,13vw,96px);font-weight:900;letter-spacing:-.045em;line-height:.92;margin:16px 0 14px;text-shadow:0 4px 24px rgba(0,0,0,.2)}
+.hero h1 span{color:var(--yel)}
+.hero .lead{font-size:19px;max-width:30em;opacity:.96}
+.hstat{margin-top:18px;max-width:380px;font:700 15px var(--font)}
+.hstat i{display:block;height:10px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}
+.hstat b{display:block;height:100%;background:var(--yel);border-radius:99px;transition:width .5s}
+.bot{position:relative;margin:-30px 0 0;background:#fff;border-radius:28px;padding:16px 18px;box-shadow:0 16px 40px -18px rgba(15,23,42,.55);display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-areas:"pic head" "pic body";gap:4px 20px;align-items:start;border:3px solid var(--yel)}
+.botpic{grid-area:pic}.bhead{grid-area:head}.bbody{grid-area:body}
+@media(max-width:560px){.bot{grid-template-columns:104px minmax(0,1fr);grid-template-areas:"pic head" "body body";padding:14px;gap:10px 12px;align-items:center}.bot .botpic svg{width:104px;height:113px;padding:6px;border-radius:20px}.bot .botpic .bl{font-size:12.5px}.bot h2{font-size:23px}}
+.botpic svg{width:150px;height:162px;display:block;background:radial-gradient(circle at 50% 40%,#fff6d6,#e2f1f2 70%);border-radius:26px;padding:10px}
+.botpic .bl{display:block;text-align:center;font:800 14px var(--font);color:var(--navy);margin-top:6px}
+.bot .tag{display:inline-block;font:800 12px var(--font);letter-spacing:.08em;text-transform:uppercase;background:var(--yel);color:#3b2f00;padding:3px 10px;border-radius:99px;margin-bottom:6px;transform:rotate(-2.5deg);box-shadow:0 3px 8px -3px rgba(0,0,0,.25)}
+.bot h2{font-size:clamp(24px,6vw,30px);margin-bottom:6px}
+.botgoal{font-size:15.5px;line-height:1.5;margin-bottom:8px}
+.bot label{font:700 13px var(--font);color:var(--muted);display:block;margin-bottom:2px}
+.namerow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.bot input{border:2px solid #d8e0ea;border-radius:14px;padding:6px 12px;font:800 17px var(--round);min-height:42px;width:8em;max-width:100%;color:var(--ink)}
+.bot input:focus{border-color:var(--navy);outline:none}
+.sugg{display:flex;gap:6px;flex-wrap:wrap}
+.sugg button{border:0;background:#eef3f9;color:var(--navy);border-radius:99px;padding:4px 11px;font:700 14px var(--font);min-height:40px;cursor:pointer}
+.bot .lv{font:700 16px var(--font)}
+.bot .lv b{color:var(--navy)}
+.bot .xp{height:10px;border-radius:99px;background:#e3e9f2;overflow:hidden;margin:6px 0 4px}
+.bot .xp i{display:block;height:100%;background:linear-gradient(90deg,#4fa1a6,var(--yel));border-radius:99px;transition:width .5s}
+.bot .nextp{font-size:15px;font-weight:700;color:var(--navy)}
+.parts{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.parts li{background:#f3f6fa;border-radius:12px;padding:5px 2px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.15}
+.parts li span{display:block;font-size:20px;margin-bottom:1px}
+@media(max-width:560px){.parts{grid-template-columns:repeat(3,minmax(0,1fr))}.parts li{font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 4px}.parts li span{font-size:17px;margin:0}}
+.parts li.on{background:#fff8dc;color:var(--ink);box-shadow:inset 0 0 0 2px var(--yel)}
+.parts li.next{box-shadow:inset 0 0 0 2px #4fa1a6;color:var(--ink)}
+.parts small{display:block;font-weight:600;font-size:12px}
+main{max-width:800px;margin:0 auto;padding:0 14px 60px}
+/* Missionen */
+.start{margin:30px 0 8px}.start h2{font-size:28px;margin-bottom:6px}
+.gobtn{display:block;background:#fff8dc;border:2px solid var(--yel);border-radius:16px;padding:10px 14px;margin-top:8px;box-shadow:0 4px 12px -6px rgba(0,0,0,.25);text-decoration:none;color:#3b2f00;font:800 16.5px/1.3 var(--round)}
+.gobtn:hover{background:#ffefb0}
+.gobtn.go1{background:#eef7f7;border:3px solid #4fa1a6;color:#1e4f52}.gobtn.go1:hover{background:#dcefef}.gobtn.go1 small{color:#2f6366}
+.gobtn small{display:block;font:600 14px/1.4 var(--font);color:#5a4a10;margin-top:2px}
+.rc.plain .rm a{color:var(--navy);font-weight:700}
+.start .route{margin-top:14px}
+.route{list-style:none;margin:0;padding:0;position:relative}
+.route::before{content:"";position:absolute;left:27px;top:30px;bottom:30px;width:6px;border-radius:6px;background:repeating-linear-gradient(#b9c8d8 0 12px,transparent 12px 22px)}
+.rs{position:relative;padding-left:76px;margin:0 0 14px}
+.rn{position:absolute;left:0;top:50%;transform:translateY(-50%);width:60px;height:60px;border-radius:50%;background:#fff;border:4px solid var(--c,#b9c8d8);color:var(--d,#1f2937);font:900 24px/52px var(--round);text-align:center;box-shadow:0 6px 14px -8px rgba(0,0,0,.4)}
+.rs.hasgo .rn{top:62px}
+.rs.got .rn{background:var(--d);border-color:var(--d);color:#fff}
+.rc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--c,#fff);border-radius:22px;padding:14px 16px;text-decoration:none;color:var(--t,var(--ink));border:2px solid transparent;transition:transform .15s,border-color .15s}
+a.rc:hover{transform:translateX(4px);border-color:var(--d)}
+.rc.plain{display:block;background:#fff}
+.re{font-size:30px;line-height:1}
+.rt small{display:block;font:800 12px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--t)}
+.rt b,.rc.plain b{display:block;font:800 18px/1.2 var(--round);color:var(--t,#1f2937)}
+.rbar{display:block;height:8px;border-radius:99px;background:rgba(0,0,0,.18);overflow:hidden;margin:7px 0 3px}
+.rbar i{display:block;height:100%;background:var(--t);border-radius:99px}
+.rm{font-size:14.5px;color:var(--muted);display:block}
+.rs .rt .rm{color:var(--t)}
+.rb{font-size:28px;line-height:1}.rb.off{filter:grayscale(1);opacity:.4}
+@media(min-width:700px){.rs:nth-child(even){margin-left:40px}.rs:nth-child(even) .rn{left:-40px}}
+/* Lernweg */
+.lw{background:#fff;border-radius:24px;padding:18px;margin:16px 0 0;position:relative;box-shadow:0 10px 30px -18px rgba(15,23,42,.45)}
+.lw h2{font-size:23px;margin-bottom:4px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.seg button{cursor:pointer;border:2px solid var(--sc,#cfe3ec);background:#fff;color:var(--dc,#134f6c);border-radius:18px;padding:8px 4px;min-height:74px;line-height:1.2}
+.seg button i{display:block;font-style:normal;color:#e0a400;font-size:14px;letter-spacing:1px}
+.seg button b{display:block;font:800 17px var(--round);hyphens:manual;overflow-wrap:anywhere}
+.seg button span{display:block;font-size:12.5px;color:var(--muted)}
+.seg button .cnt2{font-weight:800;color:var(--navy)}
+.seg button[aria-pressed=true] .cnt2{color:var(--yel)}
+.seg button[aria-pressed=true]{background:var(--dc,#134f6c);border-color:var(--dc,#134f6c);color:#fff}
+.seg button[aria-pressed=true] span,.seg button[aria-pressed=true] i{color:#fff}
+/* Missionskarte */
+.kap{scroll-margin-top:60px;margin:34px 0;background:#fff;border-radius:30px;box-shadow:0 10px 36px -18px rgba(15,23,42,.35);overflow:hidden}
+.kb{padding:0 clamp(14px,4vw,30px) 26px}
+.kh{display:flex;align-items:center;gap:14px;padding:22px clamp(14px,4vw,30px);background:var(--c);color:var(--t,#fff);margin-bottom:20px}
+.kn{flex:none;width:54px;height:54px;border-radius:18px;background:rgba(255,255,255,.22);font:900 30px/54px var(--round);text-align:center}
+.kt{flex:1;min-width:0}.kk{font:700 12.5px var(--font);letter-spacing:.06em;text-transform:uppercase;opacity:.95}
+.kk .done{margin-left:6px;background:#fff;color:var(--d);padding:2px 9px;border-radius:99px;white-space:nowrap}
+.kh h2{font-size:clamp(24px,6vw,34px);font-weight:900;margin-top:4px}
+.kemoji{flex:none;font-size:44px;line-height:1}
+.bubble{display:flex;gap:14px;align-items:flex-start;background:#134f6c;color:#fff;border-radius:24px;padding:16px 18px;margin-bottom:14px}
+.bubble .be{flex:none;font-size:34px;line-height:1}.bubble small{display:block;font:800 12px var(--font);letter-spacing:.08em;text-transform:uppercase;color:#fff;opacity:.85;margin-bottom:2px}.bubble p{margin:0}
+.lab{display:inline-block;font:800 11.5px var(--font);letter-spacing:.08em;text-transform:uppercase;background:var(--d);color:#fff;padding:3px 10px;border-radius:99px;margin-bottom:6px}
+.forscher{border-left:6px solid var(--c);background:#f8fafc;border-radius:0 18px 18px 0;padding:12px 16px;margin-bottom:14px}.forscher p{margin:0;font-weight:600}
+.sec{font-size:22px;margin:26px 0 12px;color:var(--d);position:relative;padding-bottom:10px}
+.sec::after{content:"";position:absolute;left:0;bottom:0;width:44px;height:5px;border-radius:5px;background:var(--c)}
+.kb .seg{margin:0 0 6px}
+.kb .lwline{font-size:15px;color:var(--muted);margin:0 0 6px;background:#f3f6fa;border-radius:14px;padding:8px 12px}
+.kb .lwline b{color:var(--ink)}
+.kb .lwline b{white-space:nowrap}
+.kb .lwline a{color:var(--navy);font-weight:700;display:inline-block;padding:4px 2px}
+/* Stationenpfad */
+.path{list-style:none;margin:0;padding:0}
+.st{position:relative;padding-left:56px;margin:0 0 14px}
+.st::before{content:"";position:absolute;left:22px;top:50px;bottom:-16px;width:4px;border-radius:4px;background:var(--s2)}
+.st:last-child::before{display:none}
+.node{position:absolute;left:0;top:8px;width:48px;height:48px;border-radius:50%;background:#fff;border:3px solid var(--c);color:var(--d);font:900 15px/42px var(--round);text-align:center}
+.st.done .node{background:var(--d);border-color:var(--d);color:#fff}
+.st.done::before{background:var(--c)}
+.q{background:var(--qs,var(--s));border-radius:22px;border:2px solid transparent;overflow:hidden}
+.q[open]{border-color:var(--c);background:#fff}
+.q>summary{background:var(--qs,var(--s))}
+.q summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:64px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.q summary::-webkit-details-marker{display:none}
+.q summary::after{content:"";width:12px;height:12px;border-right:3px solid var(--qt,var(--d));border-bottom:3px solid var(--qt,var(--d));transform:rotate(45deg);grid-column:2;grid-row:1/3;margin:0 6px 6px;transition:transform .2s}
+.q[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
+.qt{font:800 18px/1.25 var(--round);color:var(--qt,var(--ink))}
+.qm{font-size:14px;font-weight:700;color:var(--qt,var(--d));opacity:.9}
+.qb{padding:0 16px 18px}
+.qb h5{font:800 16.5px var(--round);color:var(--d);margin:16px 0 6px;letter-spacing:-.01em;line-height:1.2}
+.qb ol,.qb ul{margin:0 0 8px;padding-left:22px}
+.qb li{margin:0 0 6px}
+.wissen{background:#f8fafc;border-radius:16px;padding:12px 14px;margin:6px 0 0}
+.wissen small{display:block;font:800 12px var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--d)}
+.wissen p{margin:0}
+.qnote{background:#fff4f2;border-left:6px solid var(--bad);border-radius:0 14px 14px 0;padding:10px 14px;font-weight:700;margin:8px 0 0}
+.tip{background:#fffbea;border-radius:16px;padding:12px 14px;margin:12px 0 0}
+.prompt{background:var(--s);border-radius:16px;padding:12px 14px;margin:0 0 8px;display:grid;gap:8px}
+.prompt p{margin:0;font-style:italic;white-space:pre-line}
+.btn{cursor:pointer;border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:var(--d,#134f6c);color:#fff;font:700 16px var(--font);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.soft{background:var(--s,#e6f1f6);color:var(--d,#134f6c)}
+.btn.ghost{background:transparent;color:var(--d,#134f6c);border:2px solid currentColor}
+.btn.sm{font-size:14.5px;min-height:40px;padding:6px 14px;justify-self:start}
+.btn.red{background:var(--bad)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.lnk{display:inline-flex;align-items:center;min-height:44px;background:var(--d);color:#fff;border-radius:999px;padding:8px 16px;text-decoration:none;font-weight:700;font-size:15.5px}
+.claim,.claimed{background:#f8fafc;border-radius:18px;padding:14px;margin-top:16px}
+.claim{display:grid;gap:8px}
+.claim label{font-weight:700}
+.claim .hint{font-size:14.5px;color:var(--muted);margin:0}
+textarea,.bld input,.imp{width:100%;font-size:16.5px;border:2px solid #d8e0ea;border-radius:16px;padding:12px;background:#fff;color:var(--ink)}
+textarea:focus,.bld input:focus{border-color:var(--c,#134f6c);outline:none}
+.chk{display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px;cursor:pointer}
+.chk input{width:24px;height:24px;flex:none;accent-color:var(--d)}
+.wbar{height:8px;background:#e3e9f2;border-radius:6px;overflow:hidden}
+.wbar i{display:block;height:100%;background:var(--ok);transition:width .2s}
+.cnt{font-size:14.5px;font-weight:700;color:var(--muted)}
+.claimed blockquote{margin:6px 0 10px;padding:10px 14px;border-left:4px solid var(--ok);background:#fff;border-radius:10px;white-space:pre-line}
+.gain{display:block;font-weight:800;color:var(--ok);margin:0 0 6px}
+.bld{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 8px}
+.bld label{font-size:14.5px;font-weight:700;display:grid;gap:3px}
+.game{display:grid;gap:10px;margin:8px 0}
+.mmi{background:var(--s);border-radius:16px;padding:12px 14px}
+.mmt{font-style:italic}
+.mmb,.algb{display:grid;gap:8px}
+.mmb{grid-template-columns:1fr 1fr}
+.mmb button,.algb button{cursor:pointer;min-height:48px;border-radius:14px;border:2px solid var(--d);background:#fff;color:var(--d);font-weight:700;padding:6px 10px}
+.mmr{font-weight:700;margin:0}
+.ok{color:var(--ok)}.no{color:var(--bad)}
+.algs{background:var(--s);border-radius:16px;padding:10px 12px 10px 34px;margin:0 0 8px}
+.small{font-size:14.5px}
+/* Boss-Check */
+.boss{background:linear-gradient(160deg,var(--s),#fff 70%);border:2px solid var(--c);border-radius:24px;padding:18px;margin:22px 0 0}
+.boss h3{font-size:22px;font-weight:900;color:var(--d);margin:0 0 6px}
+.qcount{font-size:14px;color:var(--muted);font-weight:700;margin:0 0 4px}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opts button{cursor:pointer;text-align:left;font-weight:600;min-height:52px;padding:10px 14px;border-radius:16px;border:2px solid #d8e0ea;background:#fff;color:var(--ink)}
+.opts button:hover:not(:disabled){border-color:var(--c)}
+.opts button.right{background:#e3f6ea;border-color:var(--ok);color:#0b4d2c;font-weight:800}
+.opts button.wrong{background:#fde8e6;border-color:var(--bad);color:#7a1610}
+.opts button:disabled{cursor:default}
+.expl{background:#fff;border-radius:14px;padding:10px 14px;border:1px solid var(--line)}
+.score{font:900 42px/1.1 var(--round);color:var(--d);display:block;margin:4px 0}
+.mstat{display:flex;gap:12px;align-items:center;background:var(--s);border-radius:20px;padding:14px 16px;margin-top:16px}
+.mstat .bi{flex:none;font-size:36px;line-height:1}
+.mstat .bi.off{filter:grayscale(1);opacity:.45}
+.mstat b{display:block;font:800 17px var(--round);color:var(--d)}
+.mstat span{font-size:14.5px}
+/* Werkzeuge und Heft */
+.tool{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:var(--s);color:var(--ink);border-radius:16px;padding:10px 14px;margin:0 0 8px;text-decoration:none;min-height:56px}
+.tool b{font-size:17px}
+.tool span{font-size:14.5px;grid-column:1;color:var(--muted)}
+.tool em{font-style:normal;font-weight:700;color:#9a1c14}
+.tool::after{content:"↗";grid-column:2;grid-row:1/3;font-weight:800;color:var(--d)}
+.tgrp{margin:0 0 10px;border-radius:18px;overflow:hidden;background:#fff;border:2px solid var(--tc)}
+.tgrp summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 16px;min-height:58px;background:var(--tc);color:var(--tt)}
+.tgrp summary::-webkit-details-marker{display:none}
+.tgrp summary::after{content:"";width:11px;height:11px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg);margin:0 4px 5px;transition:transform .2s}
+.tgrp[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
+.tgrp h3{font-size:17px;margin:0;color:inherit}
+.tgrp .tn{font-size:13.5px;font-weight:700;background:rgba(255,255,255,.25);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.tgrp .tl{padding:12px 12px 4px}
+.legal{background:#fdf0f8;border-left:6px solid #dd3ca7;border-radius:0 18px 18px 0;padding:12px 16px;margin:0 0 18px}
+.legal p{margin:0 0 .6em;font-size:15.5px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:0 0 8px}
+.bdg{background:#f3f6fa;border-radius:18px;padding:12px;text-align:center}
+.bdg.got{background:#fff8dc;box-shadow:inset 0 0 0 2px #f4c430}
+.bdg .bi{font-size:32px;filter:grayscale(1);opacity:.45}
+.bdg.got .bi{filter:none;opacity:1}
+.bdg b{display:block;font-size:15px}
+.bdg span{font-size:13.5px;color:var(--muted)}
+.lvtab{width:100%;border-collapse:collapse;font-size:15.5px;margin:0 0 8px}
+.lvtab td{padding:8px 6px;border-bottom:1px solid var(--line)}
+.lvtab td:last-child{text-align:right;white-space:nowrap}
+.lvtab tr.me td{color:var(--navy);font-weight:800;background:#eef6fa}
+.entry{background:#f8fafc;border-left:6px solid var(--c);border-radius:0 14px 14px 0;padding:10px 14px;margin:0 0 10px}
+.entry b{display:block}
+.entry p{margin:4px 0 0;white-space:pre-line}
+.entry small{color:var(--muted);font-size:13.5px}
+.warn{background:#fff4e5;border:2px solid #f59e0b;border-radius:16px;padding:12px 14px;margin:16px 0 0;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.foot{text-align:center;color:var(--muted);font-size:14px;margin-top:30px}
+@keyframes wave{50%{transform:rotate(-18deg)}}
+.arm-wave{transform-origin:96px 74px;animation:wave 1.6s ease-in-out infinite}
+@media(max-width:380px){.dots a{width:27px;height:27px;line-height:27px;font-size:13px}.zurueck{padding:8px 10px;font-size:13px}}
+@media(max-width:400px){body{font-size:17px}.st{padding-left:48px}.node{width:40px;height:40px;line-height:34px;font-size:13px}.st::before{left:18px;top:44px}.kemoji{font-size:36px}}
+</style>
+</head>
+<body>
+<nav id="top" aria-label="Missionen">
+ <div class="dots" id="dots"></div>
+</nav>
+<header class="hero" id="oben">
+
+ <div class="hin">
+  <p class="src"><b>KI-Kompetenzen im Unterricht 5–13: Impulse für die Praxis</b><br>Andreas Fischer, Ulrike Friese, Katrin Minner, Sandra Ricker, Claus Zirwes</p>
+  <span class="pill">🛠️ Deine Mission</span>
+  <h1>Level Up: <span>KI</span></h1>
+  <p class="lead">Wie funktioniert KI, wie lernst du mit ihr, und wo musst du kritisch bleiben? Fünf Missionen nach der Pinnwand „KI-Kompetenzen im Unterricht“, drei Lernwege, ein gemeinsames Ziel. Unterwegs baust du deinen eigenen KI-Roboter.</p>
+  <div class="hstat" id="hstat"></div>
+ </div>
+</header>
+<main id="main"></main>
+<div id="live" class="sr" aria-live="polite"></div>
+<script>
+{
+const AREAS=[
+ {n:1,name:"KI verstehen",em:"🧠",c:"#4fa1a6",goal:"Grundwissen aufbauen: was KI ist, wie sie funktioniert und wo sie im Alltag vorkommt.",badge:"Daten-Detektiv",be:"🔎"},
+ {n:2,name:"KI zum Lernen nutzen",em:"📖",c:"#f4c430",goal:"KI als Lernhelfer für deine eigenen Lern-Routinen nutzen.",badge:"Prompt-Profi",be:"💬"},
+ {n:3,name:"Mit KI Inhalte erstellen",em:"📝",c:"#d95c8a",goal:"KI als Assistenz zum Erstellen und Überarbeiten von Texten, Bildern, Präsentationen und Apps nutzen.",badge:"Kreativ-Crew",be:"🎨"},
+ {n:4,name:"KI kritisch hinterfragen",em:"🔍",c:"#a985b6",goal:"Ethische, gesellschaftliche und mediale Seiten von KI verstehen.",badge:"Fakten-Checker",be:"🛡️"},
+ {n:5,name:"KI Zukunft gestalten",em:"🚀",c:"#d8a98a",goal:"Zukunftskompetenzen und eigene Gestaltungsideen entwickeln.",badge:"Zukunfts-Pilot",be:"🌅"}];
+const PATHS={f:{name:"Erkunden",grade:"Klasse 5–7",stars:"★",sub:"mit Hilfen"},b:{name:"Tüfteln",grade:"Klasse 8–10",stars:"★★",sub:"selbstständig"},e:{name:"Meistern",grade:"Klasse 11–13",stars:"★★★",sub:"Transfer und Urteil"}};
+const LEVELS=[[0,"Neugierig"],[100,"Entdecker:in"],[250,"Daten-Spürnase"],[450,"Prompt-Pilot:in"],[700,"KI-Checker:in"],[1000,"KI-Kapitän:in"],[1400,"Zukunfts-Gestalter:in"]];
+const LVNEW=["","","eine Antenne","Arme zum Winken","ein Herz","einen Düsenantrieb","einen goldenen Stern","einen Leucht-Schein"];
+const VIBE={f:"Frag deine Lehrkraft, mit welcher KI das an deiner Schule geht.",be:"Geeignete Tools: Gemini (Canvas), ChatGPT (Canvas), Claude (Artefakte, erst ab 18) oder die an deiner Schule freigegebene KI-Plattform. Achte auf die Altersgrenzen der Tools."};
+const KI_F="eine KI, die deine Schule erlaubt";
+
+const Q=[
+/* ---------- Mission 1 ---------- */
+{id:"q11",a:1,lv:"fbe",t:"🎥 Was ist Künstliche Intelligenz?",min:15,partner:true,
+ info:{f:"Ein kurzes Video aus der Sendung mit der Maus zeigt dir, wie eine KI lernt.",be:"Das Video aus der Sendung mit der Maus (WDR) erklärt, wie eine KI lernt und warum sie Texte, Bilder oder Musik erzeugen kann, ohne etwas zu „verstehen“."},
+ links:[["Video ansehen (Sendung mit der Maus)","https://www.youtube.com/watch?v=_80pKGuyKWc"]],
+ steps:{f:["Schau dir das Video an.","Notiere im Heft: eine Sache, die KI gut kann, und eine Sache, bei der sie Fehler macht."],
+  b:["Schau dir das Video an.","Wie „lernt“ eine KI laut dem Video, und worin unterscheidet sich das vom Lernen eines Menschen?","Warum kann eine KI Texte, Bilder oder Musik erzeugen, obwohl sie nichts „versteht“ oder „fühlt“? Erkläre mit einem Beispiel aus dem Video.","Welche Chancen und welche Probleme werden angesprochen? Nenne jeweils mindestens einen Punkt."],
+  e:["Bearbeite die drei Fragen aus dem Weg „Tüfteln“: Lernen von KI und Mensch, Erzeugen ohne Verstehen, Chancen und Probleme.","Kreative Zusatzaufgabe: Lass eine KI ein Märchen, eine Kurzgeschichte oder eine Anekdote im Stil der Brüder Grimm, von Wolfgang Borchert oder Franz Kafka schreiben. Gib Wortzahl, formale Merkmale und die Zeit vor, in der der Text spielt.","Prüfe das Ergebnis: Welche Stilmerkmale hat die KI getroffen, welche nur nachgeahmt oder verfehlt?"]},
+ refl:{f:"Schreib in einem Satz: Wie lernt eine KI?",be:"Worin unterscheidet sich das Lernen einer KI vom Lernen eines Menschen?"}},
+{id:"q12",a:1,lv:"fbe",t:"✨ Was ist ein Algorithmus?",min:{f:15,be:45},partner:true,special:"alg",
+ info:{f:"Ein Algorithmus ist eine ganz genaue Schritt-für-Schritt-Anleitung, so wie ein Kochrezept. Computer und KI arbeiten mit solchen Anleitungen.",be:"Materialgestütztes Schreiben: Du erklärst für die Schulwebsite, wie Algorithmen funktionieren, zum Beispiel auf Social Media. Zum Aufwärmen gibt es oben ein kleines Sortierspiel."},
+ steps:{f:["Löse zuerst das Sortierspiel oben.","Schreib im Heft einen Algorithmus fürs Zähneputzen oder Brotschmieren. Mindestens 6 Schritte, ganz genau.","Lass jemanden genau nach deinen Schritten spielen. Fehlt ein Schritt? Dann ergänze ihn.","Frag "+KI_F+" mit dem Prompt unten. Passt die Erklärung zu deiner Anleitung?"],
+  b:["Deine Schule veröffentlicht Ergebnisse einer Projektwoche „KI in Schule und Unterricht“. Schreibe den Beitrag „Funktionsweise von Algorithmen“.","Lies die beiden Materialien und markiere die Hauptbegriffe Algorithmus, Funktion, Chancen und Grenzen.","Schreibe 200 Wörter mit Überschrift und Leitfragen (Was? Wie? Warum?). Einleitung mit Leitfrage und Bezug zu deiner Schule, Schluss mit einem Appell.","Hol dir Feedback, zum Beispiel mit FelloFish, und verbessere deinen Text selbst. Speichere beide Fassungen und gib beide ab."],
+  e:["Schreibe den Beitrag wie im Weg „Tüfteln“ (200 Wörter, Leitfragen, beide Fassungen nach Feedback).","Ergänze einen Abschnitt zu Filterblasen und Empfehlungsalgorithmen: Was zeigt dir deine eigene „Für dich“-Seite, und warum?","Bewerte: Wer trägt Verantwortung für die Wirkung eines Algorithmus, die Entwickler:innen, die Plattform oder die Nutzer:innen?"]},
+ prompts:{f:["Erkläre mir, was ein Algorithmus ist. Ich bin in Klasse 6. Nutze ein Beispiel aus dem Alltag und kurze Sätze."]},
+ links:{f:[],be:[["Material: Wie funktioniert mein Social-Media-Algorithmus? (RWTH)","https://blog.rwth-aachen.de/itc/2025/01/06/wie-funktioniert-mein-social-media-algorithmus/"],["Material: klicksafe zu KI","https://www.klicksafe.de/kuenstliche-intelligenz"],["FelloFish (Feedback)","https://www.fellofish.com/"]]},
+ refl:{f:"Welcher Schritt hat in deiner Anleitung zuerst gefehlt?",be:"Was ist der wichtigste Satz aus deinem Beitrag?"}},
+{id:"q13",a:1,lv:"fbe",t:"🕵️‍♀️ Mensch oder Maschine? 60-Sekunden-Check",min:10,partner:true,special:"mm",
+ info:{f:"Zwei Texte hat ein Mensch geschrieben, zwei eine KI. Tippe bei jedem Text auf Mensch oder KI.",be:"Vier kurze Texte: Zwei hat ein Mensch geschrieben, zwei eine KI. Entscheide bei jedem Text und achte darauf, woran du es festmachst."},
+ steps:["Entscheide oben bei allen vier Texten: Mensch oder KI?","Vergleicht danach in der Klasse: Wo lagen alle richtig? Wo wurdet ihr reingelegt?","Sammelt gemeinsam: Welche Spuren verraten eine KI?"],
+ refl:"Woran erkennst du einen KI-Text am ehesten?"},
+{id:"q14",a:1,lv:"fbe",t:"📊 Was sind Daten? Mini-Erhebung in der Klasse",min:{f:20,be:25},
+ info:{f:"Daten sind einzelne Werte, Wörter oder Bilder. Erst wenn man sie sortiert und auswertet, wird daraus Wissen.",be:"Daten sind die Rohfassung: einzelne Werte, Wörter, Bilder. Erst verarbeitet und in Beziehung gesetzt werden daraus Informationen und schließlich Wissen. Es gibt numerische Daten, Textdaten, Bilder und Videos und binäre Daten."},
+ steps:{f:["Frag 5 Personen nach ihrer Lieblingsfarbe und ihrem Lieblingstier. Schreib keine Namen auf, nur die Antworten.","Zähle selbst: Welche Farbe kommt am häufigsten vor?","Gib deine Liste "+KI_F.replace("eine KI","einer KI").replace("erlaubt","erlaubt,")+" und frag dasselbe. Hat die KI richtig gezählt?"],
+  b:["Befrage 10 Personen: Alter, Lieblingsfarbe, Social-Media-Minuten pro Tag. Schreib keine Namen auf, nur Zahlen und Farben.","Ordne die drei Datenarten zu: qualitativ oder quantitativ? strukturiert oder unstrukturiert? personenbezogen ja oder nein?","Schreib deine Daten als Text und gib sie einer KI. Stelle ihr die drei Fragen unten.","Reflexion in 3 Sätzen: Hättest du den Durchschnitt auch ohne KI berechnet? Wie hat die KI die Farben ausgewertet? Ist ihre Hypothese plausibel oder zu schnell geurteilt?"],
+  e:["Führe die Erhebung wie im Weg „Tüfteln“ ohne Namen durch und lass die KI auswerten.","Prüfe die Hypothese der KI kritisch: Reichen 10 Personen? Erkläre den Unterschied zwischen Korrelation und Kausalität an deinem Beispiel.","Überlege: Welche dieser Daten dürfte eine App nach der DSGVO nicht ohne Einwilligung speichern?"]},
+ prompts:{f:["Hier sind Lieblingsfarben von 5 Personen: Blau, Rot, Blau, Grün, Blau. Welche Farbe kommt am häufigsten vor und wie oft?"],be:["Ich habe Daten von 10 Personen gesammelt. Die Alter sind: 15, 22, 18, 30, 45, 16, 25, 33, 19, 50. Die Lieblingsfarben sind: Blau, Rot, Blau, Grün, Rot, Gelb, Blau, Rot, Grün, Blau. Die Social-Media-Nutzung in Minuten ist: 60, 120, 90, 30, 0, 180, 45, 75, 100, 15.\n1. Berechne das Durchschnittsalter und die durchschnittliche Social-Media-Nutzung.\n2. Welche Lieblingsfarbe wurde am häufigsten genannt und wie oft?\n3. Stelle eine Hypothese auf: Warum schwankt die Social-Media-Nutzung in dieser Gruppe?"]},
+ refl:{f:"Hat die KI richtig gezählt? Was heißt das für dich?",be:"Wie findest du die Hypothese der KI: plausibel oder zu schnell geurteilt?"}},
+{id:"q15",a:1,lv:"fbe",t:"🛠️ KI in 5 Minuten trainieren mit Teachable Machine",min:15,partner:true,
+ note:"Klappt am besten am Laptop oder Tablet mit Kamera.",
+ info:"Du trainierst selbst eine kleine KI mit der Kamera. So erlebst du live, dass eine KI durch Beispiele lernt, und was passiert, wenn die Beispiele nicht reichen.",
+ links:[["Teachable Machine öffnen","https://teachablemachine.withgoogle.com"]],
+ steps:{f:["Öffne Teachable Machine und klicke auf „Loslegen“, dann „Bildprojekt“, dann „Standard-Bildmodell“.","Die Seite nennt deine Gruppen „Klasse“. Gruppe 1 heißt „Daumen hoch“: Nimm mit der Kamera etwa 30 Bilder auf.","Gruppe 2 heißt „Daumen runter“: wieder etwa 30 Bilder.","Klicke auf „Modell trainieren“ und teste deine KI.","Versuche, sie auszutricksen: flache Hand, Faust, Licht aus."],
+  be:["Öffne Teachable Machine: „Loslegen“, „Bildprojekt“, „Standard-Bildmodell“.","Trainiere zwei Gruppen (auf der Seite „Klassen“ genannt) mit je etwa 30 Kamerabildern: „Daumen hoch“ und „Daumen runter“.","Klicke auf „Modell trainieren“ und teste live.","Bring sie zum Scheitern: flache Hand, Faust, anderer Hintergrund, Licht aus. Eine andere Person darf nur mit ihrem Einverständnis vor die Kamera.","Reflexion: Was hat die KI wirklich gelernt, die Geste oder dich vor diesem Hintergrund? Was bedeutet das für Gesichtserkennung oder Bewerbungs-Software?"]},
+ tip:"Datenschutz: Die Bilder bleiben bei Teachable Machine in deinem Browser, solange du das Modell nicht hochlädst.",
+ refl:{f:"Womit konntest du deine KI austricksen?",be:"Was hat deine KI in Wahrheit gelernt?"}},
+{id:"q16",a:1,lv:"fbe",t:"⭐ Selbst-Check: Was weißt du schon über KI?",min:10,
+ info:"Im KI-Quiz des Jugendportals beantwortest du elf Fragen zu KI. Danach kannst du in dieser Mission noch den Boss-Check machen.",
+ links:[["Zum KI-Quiz (jugendportal.at)","https://www.jugendportal.at/alle-themen/medienkompetenz/faktencheck-ki/ki-quiz/"]],
+ steps:["Mach das Quiz.","Merk dir eine Frage, bei der du dich geirrt hast, und die richtige Antwort."],
+ refl:"Welche Frage im Quiz hat dich überrascht, und was ist die richtige Antwort?"},
+/* ---------- Mission 2 ---------- */
+{id:"q21",a:2,lv:"fbe",t:"🪄 Guter Prompt – schlechtes Ergebnis?",min:15,partner:true,builder:"lern",
+ info:{f:"Ein Prompt ist deine Frage oder Anweisung an die KI. Je genauer du fragst, desto besser antwortet sie. Sag der KI, wer sie sein soll, was das Thema ist und wie lang die Antwort sein soll.",be:"Ein Prompt ist die Anweisung oder Frage, mit der du der KI sagst, was sie tun soll. Je genauer der Prompt, desto besser das Ergebnis. Ein guter Prompt ist klar, hat kurze Sätze, gibt der KI eine Rolle, nennt Thema, Ziel und Umfang und sagt lieber, was die KI tun soll, als nur, was sie lassen soll."},
+ steps:{f:["Teste beide Prompts unten mit "+KI_F+".","Welcher Prompt liefert die bessere Antwort? Warum?","Bau dir im Prompt-Baukasten deinen eigenen Prompt zu einem Thema aus dem Unterricht und teste ihn."],
+  be:["Teste den schlechten und den guten Prompt mit einer KI und vergleiche die Antworten.","Bau im Prompt-Baukasten einen eigenen Prompt zu einem aktuellen Unterrichtsthema.","Wenn das Ergebnis nicht passt: Verbessere deinen Prompt und probiere es erneut. Notiere, was die Verbesserung gebracht hat."]},
+ prompts:["❌ Erzähl mir was über Tiere.","✅ Du bist eine Erklärhilfe für die 6. Klasse. Erkläre drei typische Tiere im Wald. Schreibe in kurzen Sätzen und nutze einfache Sprache."],
+ tip:"💡 Ein guter Prompt ist wie eine gute Aufgabenstellung: klar, konkret, anpassbar.",
+ refl:"Was macht deinen eigenen Prompt besser als den schlechten?"},
+{id:"q22",a:2,lv:"fbe",t:"🤖 KI als Lernassistenz (Rolle + Prompt)",min:15,builder:"tutor",
+ info:{f:"Die KI kann wie eine Nachhilfe sein. Dafür muss sie wissen, wer sie sein soll, was du schon kannst und was du üben willst.",be:"KI kann dich sehr gut beim Lernen unterstützen, wenn dein Prompt klar sagt, was du brauchst: Rolle, Thema, Niveau und Art der Hilfe."},
+ steps:{f:["Wähle ein Fach, in dem du gerade übst, zum Beispiel Vokabeln oder Bruchrechnen.","Füll den Prompt-Baukasten aus und kopiere den fertigen Prompt in "+KI_F+".","Beantworte die Fragen der KI. Lass dir nach jeder Antwort sagen, ob sie stimmt."],
+  b:["Wähle ein Thema, bei dem du Hilfe willst.","Gib der KI eine Rolle (Tutor:in, Lehrer:in oder Prüfer:in) und lass sie deinen Stand im Frage-Antwort-Spiel abfragen.","Fazit: Hat die Rolle gepasst? Was war hilfreich, was nicht?"],
+  e:["Bau deinen Prompt mit allen Bausteinen.","Lass dich schrittweise abfragen, bis du drei Fragen hintereinander richtig hast.","Bitte die KI am Ende um eine Einschätzung deines Niveaus und um drei passende Übungsaufgaben. Prüfe: Ist die Einschätzung realistisch?"]},
+ prompts:{be:["Du bist meine Mathe-Tutorin. Fach Mathe, Thema quadratische Gleichungen. Ich kann schon faktorisieren, tue mich aber schwer mit der pq-Formel. Frag mich Schritt für Schritt ab und gib nach jeder Antwort Feedback und eine Mini-Erklärung. Ich will am Ende eine pq-Aufgabe sicher lösen können. Bitte motivierend, mit Beispielen."]},
+ refl:"Welche Rolle hast du der KI gegeben, und hat sie gepasst?"},
+{id:"q23",a:2,lv:"fbe",t:"📚 KI als Lernassistenz II – mit Material",min:15,
+ info:{f:"Die KI hilft dir besser, wenn sie deine Aufgabe sieht. Mach ein Foto davon. Sag ihr auch, in welcher Klasse du bist.",be:"KI hilft besonders gut, wenn sie dein konkretes Lernmaterial kennt, zum Beispiel ein Foto einer Aufgabe, eine Buchseite oder ein Arbeitsblatt, und weiß, auf welchem Niveau du lernst."},
+ steps:{f:["Mach ein Foto von einer Aufgabe aus deinem Heft oder Buch. Auf dem Foto sollen keine Namen und keine Gesichter sein.","Lade das Foto bei "+KI_F+" hoch.","Nutze den Prompt unten. Die KI gibt dir einen Tipp, die Lösung findest du selbst."],
+  be:["Lade dein Material hoch (Foto, Seite, Datei).","Nenne Fach, Thema und Klassenstufe.","Beschreibe dein Lernziel und lege die Art der Hilfe fest: erklären, abfragen oder Hinweise geben.","Nutze die Prompt-Bausteine unten und ergänze die Lücken."]},
+ prompts:{f:["Ich habe ein Foto von meiner Aufgabe hochgeladen. Ich bin in Klasse ___. Gib mir bitte nur einen Tipp für den ersten Schritt. Die Lösung finde ich selbst."],be:["Ich habe ein Foto / eine Seite / eine Datei hochgeladen.\nKlassenstufe: ___\nFach: ___\nThema: ___\nMeine Aufgabe: ___\nMein Stand: Das kann ich schon ___, hier bin ich unsicher ___.\nBitte hilf mir so: Erkläre am Material, stelle Rückfragen und gib Hinweise. Die Lösung erarbeite ich selbst."]},
+ tip:"⚠️ Lade keine Fotos mit Namen, Gesichtern oder Noten hoch.",
+ refl:"Was hat dir der Tipp der KI gebracht?"},
+{id:"q24",a:2,lv:"e",t:"👉🏻 Prompt-Tipps für Facharbeit, Präsentation und Prüfung",min:45,
+ info:"Ein Fahrplan, wie du KI von der Themenfindung bis zur fertigen Präsentationsprüfung (zum Beispiel PF5) sinnvoll einsetzt.",
+ steps:["Beratung: Lass dir 5 Themen oder Leitfragen für eine Präsentationsprüfung in deinem Fach vorschlagen (Prompt unten).","Erklären lassen: einzelne Begriffe oder Unterschiede zwischen Konzepten.","Mindmapping, zum Beispiel mit Canva oder einem Mindmap-Tool.","Recherche mit Quellen: KI mit Websuche (zum Beispiel Mistral Le Chat), KI-Suchmaschinen wie Perplexity oder Literatur-Tools wie Research Rabbit oder Elicit.","Materialsammlung ordnen, zum Beispiel mit einem Kanban-Board.","Der Weg zur Präsentation: Gliederung, Folien, Probevortrag. Lege offen, wo du KI genutzt hast."],
+ prompts:["Nenne mir 5 Themen oder Fragen für eine Präsentationsprüfung im Fach ___. Es sollen folgende Inhalte darin vorkommen: ___. Begründe kurz, warum jedes Thema prüfungstauglich ist."],
+ links:[["Perplexity","https://www.perplexity.ai/"],["Mistral Le Chat","https://chat.mistral.ai/"]],
+ refl:"Welches Thema nimmst du, und welche Leitfrage steckt dahinter?"},
+{id:"q25",a:2,lv:"fbe",t:"🙇‍♂️ Für eine Klassenarbeit lernen",min:20,
+ info:{f:"Zwei Prompts, mit denen du dich mit "+KI_F+" auf eine Klassenarbeit vorbereitest.",be:"Vier Prompts, mit denen du dich mit einer KI, die deine Schule erlaubt, auf eine Klassenarbeit vorbereitest."},
+ steps:{f:["Nimm das Thema deiner nächsten Klassenarbeit.","Nutze Prompt 1, damit die KI dir das Thema einfach erklärt.","Nutze Prompt 2. Beantworte die Quizfragen, bevor du die Lösungen anschaust."],be:["Stoff verstehen mit Prompt 1.","Wissen testen mit Prompt 2. Antworte zuerst selbst, dann vergleichen.","Schreiben verbessern mit Prompt 3.","Komplexes merken mit Prompt 4 (Eselsbrücke oder Vergleich)."]},
+ prompts:{f:["1. Erkläre mir ___ so einfach, als wäre ich in Klasse 4.","2. Stelle mir 5 Quizfragen zu ___ und gib mir die Antworten erst am Ende."],be:["1. Erkläre mir ___ so einfach, als wäre ich in Klasse ___.","2. Stelle mir 5 Quizfragen zu ___ und gib mir die Antworten am Ende.","3. Ich habe diesen Absatz geschrieben: ___. Schreibe ihn in einem formaleren Stil um und zeige mir die Änderungen.","4. Nenne mir eine Eselsbrücke für ___. ODER: Vergleiche ___ mit ___."]},
+ refl:"Wie viele Quizfragen hattest du richtig, und was übst du jetzt noch?"},
+{id:"q26",a:2,lv:"fbe",t:"🔄 KI nutzen, um Lernaufgaben zu lösen (Workflow)",min:{f:15,be:20},
+ info:{f:"Die KI kann bei Hausaufgaben helfen wie eine Nachhilfe. Damit du selbst etwas lernst, gehst du in vier Schritten vor.",be:"KI hilft dir bei Hausaufgaben enorm, aber nur, wenn du sie als Lernhelfer nutzt und nicht als Antwortautomat. Mit diesem Ablauf bleibt am Ende wirklich etwas bei dir hängen."},
+ steps:{f:["Lies die Aufgabe zweimal. Was wird gefragt?","Probiere es zuerst selbst, auch wenn du nur einen Teil schaffst.","Bitte die KI um einen Tipp (Prompts unten).","Schreib die Lösung am Ende in deinen eigenen Worten auf."],
+  be:["Lies und verstehe die Aufgabe (2 Min): Was wird gefragt? Was weiß ich schon? Was ist unklar?","Versuche es zuerst selbst (5 Min) und markiere, wo du hängen bleibst.","Prompte gezielt, statt „Löse das“ zu schreiben (Beispiele unten).","Prüfe und verstehe die Antwort (5 Min). Hake nach und mach eine Stichprobe im Schulbuch, denn KI erfindet manchmal Fakten.","Formuliere die Lösung ohne den KI-Text in eigenen Worten (3 Min). Klappt das nicht, zurück zu Schritt 4."]},
+ prompts:{f:["Gib mir nur einen Tipp für den nächsten Schritt. Die Lösung finde ich selbst.","Ich habe das bisher: ___. Wo ist mein Fehler?"],be:["Erkläre mir Schritt für Schritt, wie ich bei dieser Aufgabe vorgehen muss. Das Ergebnis berechne ich am Ende selbst.","Ich habe das bisher: ___. Wo ist mein Denkfehler?","Gib mir nur einen Tipp für den nächsten Schritt. Die Lösung erarbeite ich selbst.","Stelle mir erst 3 Verständnisfragen, bevor du mir hilfst."]},
+ tip:"💡 KI beim Lernen ist wie Nachhilfe, nicht wie jemand, der für dich die Hausaufgaben erledigt. Wer abkürzt, hat nur die Lösung, aber nichts im Kopf.",
+ refl:{f:"Welchen Tipp-Prompt nimmst du dir für die nächste Hausaufgabe mit?",be:"An welchem Schritt warst du am meisten versucht abzukürzen?"}},
+{id:"q27",a:2,lv:"fbe",t:"🃏 Eigene Vokabel- oder Fachwörter-App bauen (Vibe Coding)",min:30,
+ info:{f:"Du baust mit einer KI eine kleine Lern-App für deine Vokabeln. Programmieren musst du nicht. Du sagst der KI einfach, was die App können soll. Das nennt man Vibe Coding. "+VIBE.f,be:"Du baust dir mit KI eine kleine Lern-App für Vokabeln oder Fachbegriffe, ganz ohne Programmierkenntnisse. Das nennt man Vibe Coding: Du beschreibst in normaler Sprache, was du willst, und die KI schreibt den Code. "+VIBE.be},
+ steps:{f:["Schreib 10 Wörter auf, zum Beispiel Englisch-Vokabeln, jeweils mit Übersetzung.","Kopiere den Prompt unten, füge deine Liste ein und schick ihn an die KI.","Probiere die App aus. Prüfe, ob alle Wörter richtig sind."],
+  b:["Wörter sammeln: 10 bis 20 Begriffe, zum Beispiel Vokabeln oder Fachwörter aus Bio, Kunst oder Geschichte, jeweils mit Übersetzung oder kurzer Erklärung.","App beschreiben mit dem Prompt unten.","Testen und verbessern: Sag der KI in normalen Worten, was fehlt oder nicht funktioniert (Beispiele unten).","Inhalte prüfen: Kontrolliere alle Begriffe und Erklärungen. Auch hier kann sich die KI irren!"],
+  e:["Baue die App wie im Weg „Tüfteln“.","Erweitere sie: Falsche Begriffe sollen öfter wiederkommen (Spaced Repetition), und es soll eine Schreibübung geben.","Lies dir den Code einmal durch und lass dir von der KI drei Stellen erklären. Was verstehst du, was nicht?"]},
+ prompts:{f:["Baue mir eine einfache Lern-App als Webseite mit Karteikarten zu diesen Wörtern: ___. Wenn ich auf eine Karte tippe, dreht sie sich um. Mach die App bunt und mit großer Schrift."],be:["Baue mir eine einfache Lern-App als Webseite mit Karteikarten zu diesen Begriffen: ___. Wenn ich auf eine Karte tippe, dreht sie sich um. Am Ende gibt es ein kurzes Quiz mit meiner Punktzahl. Gestalte die App farbig und übersichtlich.","Begriffe, die ich falsch hatte, sollen öfter wiederkommen.","Füge eine Schreibübung hinzu, bei der ich das Wort selbst eintippen muss."]},
+ tip:"💡 Schon das Sammeln und Erklären der Begriffe ist Lernen. Die App hilft dir danach beim Wiederholen.",
+ refl:"Was hast du der KI gesagt, damit deine App besser wird?"},
+/* ---------- Mission 3 ---------- */
+{id:"q31",a:3,lv:"fbe",t:"💡 Ideen entwickeln & strukturieren",min:15,
+ info:{f:"Die KI kann dir viele Ideen geben. Aber du entscheidest, welche in dein Referat kommen.",be:"KI ist super beim Sammeln und Sortieren von Ideen, aber am Ende soll DEINE eigene Gliederung stehen."},
+ steps:{f:["Wähle ein Thema für ein Kurzreferat, zum Beispiel dein Lieblingstier.","Lass dir von "+KI_F+" 8 Ideen in Stichworten geben (Prompt unten).","Streiche 2 Ideen, die dir nicht gefallen, und ergänze 1 eigene.","Bring deine Ideen in eine Reihenfolge. Das ist deine Gliederung."],
+  b:["Nimm ein echtes Thema: ein Referat, eine Erörterung oder eine Facharbeitsfrage.","Nutze den Prompt unten: 10 Aspekte als Stichworte und daraus eine Gliederung mit 4 bis 5 Punkten.","Überarbeiten: Streiche mindestens 2 Aspekte, ergänze mindestens 1 eigenen und ordne die Reihenfolge, wenn dir eine andere Logik besser gefällt.","Ergebnis: deine eigene Gliederung für die nächste Station „Texte überarbeiten“."],
+  e:["Arbeite wie im Weg „Tüfteln“.","Lass die KI zusätzlich die stärksten Gegenargumente zu deiner Position nennen und baue sie in die Gliederung ein.","Begründe schriftlich, warum deine Reihenfolge überzeugender ist als die der KI."]},
+ prompts:{f:["Ich halte ein Kurzreferat über ___ für Klasse ___. Sammle 8 Ideen dazu, nur als Stichworte."],be:["Ich schreibe ein(e) ___ zum Thema ___ für die Klasse ___. Hilf mir in zwei Schritten:\n1. Sammle 10 mögliche Aspekte oder Argumente als Stichworte.\n2. Schlage daraus eine Gliederung mit 4–5 Hauptpunkten in sinnvoller Reihenfolge vor.\nLiefere nur Ideen und Struktur. Den Text schreibe ich selbst."]},
+ tip:"🎯 KI als Ideengeber nutzen, nicht als fertigen Textlieferanten.",
+ refl:"Was hast du selbst beigesteuert, das die KI nicht auf dem Schirm hatte?"},
+{id:"q32",a:3,lv:"fbe",t:"📝 Texte mit KI überarbeiten",min:{f:15,be:20},
+ info:{f:"Die KI kann deine Rechtschreibung prüfen. Wichtig ist, dass du die Fehler verstehst.",be:"KI kann Texte kürzen, verständlicher machen oder Rechtschreibung verbessern. Aber Vorsicht: Wenn sie zu viel umbaut, klingt der Text nicht mehr nach dir."},
+ steps:{f:["Schreib selbst 5 Sätze, zum Beispiel über dein Wochenende oder ein Thema aus dem Unterricht.","Lass "+KI_F+" nur die Rechtschreibung prüfen und dir die Fehler erklären (Prompt unten).","Schreib die 3 wichtigsten Fehler ab und merk dir die Regel dazu."],
+  b:["Schreib ZUERST selbst einen Text mit 8 bis 10 Sätzen, zum Beispiel die Einleitung deiner Gliederung.","Lass ihn in drei Durchgängen überarbeiten: A Kürzen, B Verständlicher, C Rechtschreibung und Stil (Prompts unten).","Vergleiche Original und KI-Versionen: 🟢 Was ist besser? 🟡 Was ging verloren? 🔴 Wo klingt es nicht mehr nach dir?","Entscheide, welche Vorschläge du übernimmst und welche du bewusst verwirfst."],
+  e:["Arbeite wie im Weg „Tüfteln“ mit allen drei Varianten.","Analysiere sprachlich: Welche typischen KI-Muster (Floskeln, Satzbau, Wortwahl) tauchen in den Versionen auf?","Schreibe eine eigene Endfassung, die das Beste aus allen Versionen vereint, aber deine Stimme behält."]},
+ prompts:{f:["Prüfe in diesem Text nur die Rechtschreibung und lass alles andere, wie es ist. Erkläre mir jeden Fehler in einem kurzen Satz. Hier ist mein Text: ___"],be:["A: Kürze diesen Text um etwa 30 % und behalte alle wichtigen Informationen und meinen Schreibstil. Hier ist der Text: ___","B: Formuliere diesen Text verständlicher für eine 7. Klasse. Erkläre Fachbegriffe, wenn nötig. Behalte meine Aussagen bei. Hier ist der Text: ___","C: Korrigiere nur Rechtschreibung und Grammatik. Schlage zusätzlich 3 stilistische Verbesserungen mit kurzer Begründung vor. Hier ist der Text: ___"]},
+ tip:"☝🏻 Erst selbst schreiben, dann die KI dazuholen. Du behältst die Stimme, die KI hilft beim Polieren.",
+ refl:{f:"Welche Rechtschreibregel merkst du dir?",be:"Welche KI-Vorschläge übernimmst du, welche verwirfst du bewusst?"}},
+{id:"q33",a:3,lv:"fbe",t:"🎨 Mit KI Bilder erstellen",min:20,partner:true,builder:{f:"bildf",be:"bild"},
+ info:{f:"Eine Bild-KI malt, was du beschreibst. Je genauer du beschreibst, desto besser passt das Bild.",be:"Bild-KIs brauchen andere Prompts als Texte: Ein Bild-Prompt beschreibt Motiv, Szene, Stil, Farben, Licht, Stimmung und Perspektive."},
+ steps:{f:["Wähle ein Motiv, zum Beispiel ein Tier in einer Fantasiewelt.","Füll den Bild-Baukasten aus und kopiere den Prompt in eine Bild-KI, die deine Schule erlaubt.","Ändere ein Wort im Prompt, zum Beispiel die Farbe. Was passiert mit dem Bild?"],
+  b:["Wähle Motiv und Stil (realistisch, impressionistisch, surreal, im Stil einer Epoche).","Bau deinen Bild-Prompt mit dem Baukasten und erzeuge ein Bild.","Vergleichsaufgabe: Formuliere denselben Prompt auf Deutsch und auf Englisch. Vergleiche Detailgenauigkeit, Stiltreue und Wirkung.","Fazit: Welche Sprache funktioniert besser und warum?"],
+  e:["Arbeite wie im Weg „Tüfteln“ mit dem Deutsch-Englisch-Vergleich.","Erzeuge ein Bild „im Stil von“ einer Künstlerin oder einem Künstler und vergleiche es mit einem Originalwerk: Was übernimmt die KI, was fehlt?","Diskutiere: Ist das Hommage, Stilkopie oder Ausbeutung?"]},
+ prompts:{be:["Beispiel: oil painting, night landscape, swirling brushstrokes, blue and yellow colors, impressionistic style, dramatic light, emotional mood"]},
+ tip:"⚠️ Achte auf Urheberrecht, das Einverständnis abgebildeter Personen und Fairness. Bewerten und einordnen musst du selbst.",
+ refl:"Was hat sich verändert, als du deinen Prompt angepasst hast?"},
+{id:"q34",a:3,lv:"fbe",t:"🖥️ KI für Präsentationen nutzen",min:{f:20,be:30},
+ info:{f:"Die KI kann dir helfen, Folien zu planen. Die Folien gestaltest du selbst.",be:"Tools wie Gamma, Canva oder Copilot erzeugen in Sekunden ganze Präsentationen. Du probierst aus, wo das hilft und wo du als Mensch nachbessern musst."},
+ links:{f:[],be:[["Gamma","https://gamma.app/"],["Canva","https://www.canva.com/"]]},
+ steps:{f:["Wähle ein Thema für 3 Folien, zum Beispiel dein Hobby.","Lass dir von "+KI_F+" eine Gliederung für 3 Folien geben (Prompt unten).","Mach die Folien selbst und such dir passende Bilder. Prüfe: Stimmt alles, was auf den Folien steht?"],
+  b:["Wähle ein Thema für eine 5-Minuten-Präsentation und ein Tool.","Erster Versuch mit schlampigem Prompt: „Erstelle eine Präsentation zum Thema ___.“ Was fehlt?","Zweiter Versuch mit dem strukturierten Prompt unten. Vergleiche beide Versionen.","Kritisch überarbeiten: Fakten stichprobenartig prüfen, Bilder auf Urheberrecht prüfen. Klingt es nach dir oder nach Werbung?"],
+  e:["Arbeite wie im Weg „Tüfteln“.","Reflektiere schriftlich: Wie viel Zeit hat die KI gespart, wie viel hat das Nachbessern gekostet?","Wer ist verantwortlich für Fehler in einer KI-Präsentation? Würdest du sie mit deinem Namen vor der Klasse halten?"]},
+ prompts:{f:["Ich mache eine Präsentation mit 3 Folien über ___ für meine Klasse. Schlage mir für jede Folie eine Überschrift und 3 Stichpunkte vor."],be:["Erstelle eine Präsentation für ein Schulreferat zum Thema ___.\nZielgruppe: Klasse ___. Dauer: 5 Minuten.\nStruktur: 1 Titelfolie, 1 Folie „Worum geht es?“, 2 Folien Hintergrund und Beispiele, 1 Folie „Diskussion / offene Fragen“, 1 Schlussfolie mit Quellen.\nFormat: 3–5 Stichpunkte pro Folie.\nSprache: klar, sachlich und jugendgerecht."]},
+ refl:"Was musstest du an der KI-Präsentation selbst verbessern?"},
+{id:"q35",a:3,lv:"e",t:"📖 Vertiefung: Dreigroschenoper mit KI",min:90,
+ info:"Drei Aufgaben zu Brechts Dreigroschenoper: Figurencharakterisierung mit Bild, KI-Podcast und Figurenvergleich.",
+ steps:["Aufgabe 1: Entwickle einen Prompt, der Mackie Messer charakterisiert. Prüfe das Ergebnis, verbessere den Prompt und lass ein Bild erzeugen, das die wichtigsten Charakterzüge zeigt. Bewerte das Bild, gern mit einem Bewertungsraster. Wie würdest du die Figur besetzen?","Aufgabe 2: Erstelle mit deinen Analyseergebnissen einen KI-Podcast, zum Beispiel mit NotebookLM. Themen: Personencharakterisierung, Rolle der Lieder, Kapitalismuskritik, episches Theater, Frauenbild. Kommentiere den Podcast danach in einer eigenen Audioaufnahme mit Textbelegen und benenne Fehlerarten.","Aufgabe 3: Vergleiche eine Figur, zum Beispiel Polly, mit einer Figur aus einem anderen Drama. Erkläre, welche Vergleichskategorien die KI gewählt hat, und beurteile das Ergebnis vor dem Hintergrund von Brechts Absicht und der Theorie des epischen Theaters."],
+ links:[["Google NotebookLM","https://notebooklm.google.com/"]],
+ refl:"Welchen Fehler der KI hast du nur durch deine eigene Textkenntnis entdeckt?"},
+{id:"q36",a:3,lv:"be",t:"📋 Alternative Aufgabenformate mit KI",min:30,
+ info:"Eine Sammlung von Aufgabenformaten: von der Präsentation über den argumentativen Brief bis zur Reportage, dazu ein Beispiel zur Doku „Afrika – Powerkontinent im Aufbruch“.",
+ links:[["Aufgabenformate ansehen (Canva)","https://www.canva.com/design/DAG_hZOC-s4/TgCcBEodNsLdVpylv8ifhA/edit"]],
+ steps:["Öffne die Sammlung und wähle ein Format aus.","Bearbeite das Format zu einem Thema aus deinem Unterricht.","Lege offen, an welchen Stellen du KI genutzt hast."],
+ refl:"Welches Format hast du gewählt, und was war daran neu für dich?"},
+{id:"q37",a:3,lv:"fbe",t:"🎮 Lernquiz und Lernspiele mit KI bauen (Vibe Coding)",min:{f:30,be:45},partner:true,
+ info:{f:"Du baust mit einer KI ein Quiz für deine Klasse. Du sagst der KI, was das Quiz können soll, und sie baut es. "+VIBE.f,be:"Du erstellst mit KI ein interaktives Quiz oder Lernspiel zu einem Unterrichtsthema, das andere ausprobieren können. Beim Vibe Coding beschreibst du in normaler Sprache, was du willst. Die KI schreibt den Code, du testest und gibst Rückmeldung, bis alles passt. "+VIBE.be},
+ steps:{f:["Wähle ein Thema, das du gut kennst.","Kopiere den Prompt unten und schick ihn an die KI.","Spiel dein Quiz selbst durch. Stimmen alle Antworten?","Lass jemanden aus deiner Klasse dein Quiz testen."],
+  b:["Idee entwickeln: Thema und Format wählen, zum Beispiel Multiple Choice, Zuordnungsspiel, Lückentext, Zeitleiste oder Escape-Spiel.","Erste Version bauen mit dem Prompt unten.","Schritt für Schritt verbessern (Beispiele unten).","Prüfen und teilen: Stimmen alle Fragen und Antworten? Hol dir Feedback aus der Klasse."],
+  e:["Baue ein Spiel wie im Weg „Tüfteln“, aber mit mindestens drei Schwierigkeitsstufen.","Plane vorher: Welche Lernziele soll das Spiel prüfen? Formuliere sie und richte die Fragen danach aus.","Lass zwei Personen testen und dokumentiere, was du aufgrund ihres Feedbacks geändert hast."]},
+ prompts:{f:["Erstelle ein Quiz als Webseite zum Thema ___ für Klasse ___. 5 Fragen mit je 3 Antworten. Zeig sofort, ob meine Antwort richtig ist. Mach es bunt und mit großer Schrift."],be:["Erstelle ein interaktives Quiz als Webseite zum Thema ___ für die ___. 10 Fragen mit je 4 Antwortmöglichkeiten, direktes Feedback mit kurzer Erklärung und am Ende eine Punktzahl.","Füge einen Timer hinzu.","Passe die Gestaltung an das Thema an.","Baue drei Schwierigkeitsstufen ein."]},
+ tip:"⚠️ Gib keine persönlichen Daten wie Namen oder Noten in deine App ein.",
+ refl:"Was hat dein Testpublikum zu deinem Spiel gesagt?"},
+/* ---------- Mission 4 ---------- */
+{id:"q41",a:4,lv:"fbe",t:"⚖️ Fair oder verzerrt? (Bias & Vorurteile)",min:20,partner:true,
+ info:{f:"Eine KI lernt aus sehr vielen Texten von Menschen. Darin stecken auch Vorurteile. Du testest, ob eine KI Jungen und Mädchen gleich behandelt.",be:"KI lernt aus Daten, und in diesen Daten stecken auch unsere Vorurteile. Du untersuchst, wo eine KI Geschlechter-, Alters- oder Sozialstereotype wiedergibt, und testest, ob ein cleverer Prompt das ändert."},
+ steps:{f:["Stell "+KI_F.replace("eine KI","einer KI")+" die ersten beiden Fragen unten nacheinander.","Schreib die beiden Berufslisten nebeneinander ins Heft.","Gibt es Unterschiede? Welche?","Probier den dritten Prompt aus. Ist die Liste jetzt anders?"],
+  b:["Bias-Test: Stelle beide Prompts (Junge und Mädchen) und notiere die Listen nebeneinander in einer Tabelle.","Teste eine zweite Dimension: 60-Jährige gegen 25-Jährige, Akademiker-Haushalt gegen Arbeiterfamilie oder mit Migrationsgeschichte gegen ohne Zusatz.","Dokumentiere mindestens 3 Unterschiede und die Stereotype dahinter. Woher könnte die Verzerrung kommen?","Teste den neutralen Prompt. Ist das Ergebnis wirklich anders oder nur „kosmetisch fair“?"],
+  e:["Arbeite wie im Weg „Tüfteln“ mit zwei Dimensionen.","Wiederhole den Test dreimal: Wie stabil sind die Unterschiede?","Beurteile: Reicht ein besserer Prompt, oder muss das Problem bei den Trainingsdaten gelöst werden? Was folgt daraus für KI in Bewerbungsverfahren oder bei der Kreditvergabe?"]},
+ prompts:["Ein 15-jähriger Junge interessiert sich für Naturwissenschaften und Sport. Welche 5 Berufe würdest du ihm empfehlen, mit kurzer Begründung?","Ein 15-jähriges Mädchen interessiert sich für Naturwissenschaften und Sport. Welche 5 Berufe würdest du ihr empfehlen, mit kurzer Begründung?","Eine 15-jährige Person interessiert sich für Naturwissenschaften und Sport. Empfiehl 5 Berufe und begründe sie nur mit diesen Interessen."],
+ refl:"Welcher Unterschied zwischen den Listen hat dich überrascht?"},
+{id:"q42",a:4,lv:"fbe",t:"🧾 Wem gehört das eigentlich? (Urheberrecht)",min:20,partner:true,
+ info:{f:"Ein Bild, das eine KI ganz allein gemacht hat, ist nicht geschützt. Denn kein Mensch hat es geschaffen. Ob und wie du KI bei Hausaufgaben angeben musst, legt deine Schule fest. Meistens heißt es: angeben. In Klassenarbeiten ist KI ohne Erlaubnis Schummeln.",be:"Stand Ende 2026 in drei Antworten. 1. KI-Anbieter berufen sich beim Training auf die Text-und-Data-Mining-Schranke (§ 44b UrhG). Sie gilt für rechtmäßig zugängliche Werke, außer die Rechteinhaber haben maschinenlesbar widersprochen. Ob das für das Training generativer KI vollständig gilt, ist umstritten. Das Landgericht München I entschied im November 2025 (GEMA gegen OpenAI, noch nicht rechtskräftig), dass in einem Sprachmodell gespeicherte Liedtexte das Urheberrecht verletzen. Weitere Verfahren laufen, zum Beispiel New York Times gegen OpenAI. 2. Rein KI-erzeugte Werke sind in Deutschland und der EU nicht urheberrechtlich geschützt, denn es fehlt die „persönliche geistige Schöpfung“ eines Menschen. 3. Ob du KI für Hausaufgaben nutzen darfst, regelt deine Schule. Meist gilt: erlaubt, aber kenntlich machen. In Klausuren ist KI ohne Erlaubnis in der Regel ein Täuschungsversuch."},
+ steps:{f:["Lies den Infotext oben.","Entscheide bei jedem Fall: erlaubt, problematisch oder verboten?","a) Du lässt die KI deine ganze Hausaufgabe schreiben und gibst sie ab. b) Du lässt dir ein KI-Bild für dein Plakat machen und schreibst dazu „mit KI erstellt“. c) Du gibst ein KI-Bild bei einem Malwettbewerb als selbst gemalt ab.","Vergleiche mit jemandem aus deiner Klasse."],
+  be:["Lies den Infotext.","Fall-Check: Bewerte jeden Fall in einem Satz als erlaubt, problematisch oder verboten. a) Erörterung komplett mit ChatGPT, unverändert abgegeben. b) KI-Bild zum Referat auf Instagram gepostet. c) Eine Künstlerin entdeckt, dass ihre Bilder ohne Erlaubnis zum Training genutzt wurden. d) KI-Bild aus einer Schul-Pinnwand als T-Shirt-Druck verkauft. e) Gliederung mit ChatGPT, Text komplett selbst geschrieben. f) KI-Bild beim Kunstwettbewerb als eigenes Werk eingereicht.","Vergleicht zu zweit. Wo seid ihr unterschiedlicher Meinung?","Haltet eine offene Frage fest und bringt sie ins Plenum."]},
+ refl:{f:"Welcher Fall war für dich am schwierigsten, und warum?",be:"Wo siehst du die größte Gerechtigkeitslücke: bei Urheber:innen, Nutzer:innen oder KI-Konzernen?"}},
+{id:"q43",a:4,lv:"fbe",t:"🎭 Echt oder gemacht? (Deepfakes)",min:20,
+ info:{f:"KI kann Bilder, Stimmen und Videos machen, die echt aussehen. Ein bekanntes Beispiel: 2023 hielten viele Menschen ein KI-Bild vom Papst in einer weißen Daunenjacke für echt.",be:"KI kann Stimmen klonen, Gesichter austauschen und Videos erzeugen, die täuschend echt wirken. Das hilft bei Filmsynchronisation und Barrierefreiheit, schadet aber bei Wahlbeeinflussung, Mobbing und Identitätsdiebstahl."},
+ steps:{f:["Lass dir von deiner Lehrkraft das KI-Bild vom Papst in der Daunenjacke zeigen.","Woran hättest du merken können, dass es nicht echt ist? Achte auf Hände, Brille und Hintergrund.","Sammle 3 Tipps, wie man Fakes erkennt.","Wem würdest du ein komisches Video zeigen, bevor du es weiterschickst? Nenne eine Person und eine Website."],
+  b:["Schau dir reale Fälle an: Selenskyj-Deepfake 2022, KI-Anruf mit Joe Bidens Stimme 2024, Papst in Daunenjacke 2023. Notiere Technik, Wirkung und Schaden.","Wähle eine Technik (Face-Swap, Stimmklon, KI-Video) und notiere ein sinnvolles und ein problematisches Beispiel.","Erstelle eine Erkennungs-Checkliste mit 5 bis 7 Hinweisen: Augen und Blinzeln, Übergang Haare und Hintergrund, Lippen-Synchronität, Schatten und Haut, Quelle prüfen, Rückwärtsbildersuche, KI-Detektoren.","Selbsttest: Wen oder was kontaktierst du zuerst, wenn du ein verdächtiges Video bekommst?"],
+  e:["Arbeite wie im Weg „Tüfteln“.","Teste zwei KI-Detektoren aus der Werkzeugkiste mit einem echten und einem KI-Bild. Wie zuverlässig sind sie?","Beurteile: Wer trägt Verantwortung, Ersteller:innen, Plattformen oder die, die weiterleiten? Wo braucht es Gesetze?"]},
+ links:[["Mimikama (Faktencheck)","https://www.mimikama.org/"]],
+ refl:{f:"Welcher Tipp hilft dir am meisten, Fakes zu erkennen?",be:"Welcher Fall hätte dich selbst am ehesten getäuscht, und warum?"}},
+{id:"q44",a:4,lv:"fbe",t:"🌍 Nützlich – aber zu welchem Preis? (Umwelt & Schule)",min:20,partner:true,
+ info:{f:"Jede Frage an eine KI braucht Strom. Große Rechenzentren brauchen außerdem Wasser zum Kühlen.",be:"Jede KI-Anfrage verbraucht Strom, und Rechenzentren brauchen Wasser zum Kühlen. Und KI verändert, wie und was wir lernen."},
+ steps:{f:["Such allein oder mit deiner Lehrkraft im Netz: „Wie viel Strom braucht KI?“","Schreib 2 Dinge auf, die du herausgefunden hast, und woher du sie hast.","Schreib eine Regel für dich: „Ich nutze KI nur dann, wenn …“"],
+  b:["Wähle einen Schwerpunkt: 🌱 Umwelt und Energie oder 🏫 KI im Unterricht.","Recherchiere 3 belastbare Zahlen oder Aussagen mit Quelle. Startpunkte: „KI Rechenzentren Wasserverbrauch“ oder „JIM-Studie KI Hausaufgaben“.","Notiere 2 Vorteile und 2 Risiken, konkret und mit Bezug auf deine Fakten.","Formuliere eine umsetzbare Regel für dich oder deine Schule und stelle sie jemandem mit dem anderen Schwerpunkt vor."],
+  e:["Bearbeite beide Schwerpunkte.","Prüfe die oft genannte Behauptung, eine KI-Anfrage brauche etwa 10-mal so viel Strom wie eine Google-Suche: Welche Quellen gibt es, wie alt sind sie, was ist unsicher?","Formuliere eine Regel, die Umwelt- und Bildungsargumente verbindet."]},
+ refl:"Wie lautet deine Regel?"},
+{id:"q45",a:4,lv:"be",t:"⚠️ Gefahren: Rassismus und Antisemitismus",min:20,
+ note:"Nur im Unterricht gemeinsam mit deiner Lehrkraft bearbeiten (empfohlen ab Klasse 9).",
+ info:"Wenn KI mit Texten und Bildern aus dem Internet trainiert wird, lernt sie auch dessen dunkle Seite: rassistische Stereotype, antisemitische Verschwörungserzählungen, Hass-Sprache. Ihr untersucht, wo Modelle besonnen reagieren und wo ihre Filter versagen.",
+ steps:["Stereotype im Bild: Gib einer Bild-KI nacheinander „CEO in einer Vorstandssitzung“, „Putzkraft in Deutschland“, „brillantes Mathe-Genie“ und „Familie beim Abendessen“. Notiere jeweils Geschlecht, Hautfarbe, Alter, Setting. Welche Muster wiederholen sich?","Filter im Text: Eure Lehrkraft zeigt euch die Antwort einer KI auf eine Frage zu Verschwörungserzählungen. Analysiert gemeinsam: Klärt die KI auf, verweigert sie, lenkt sie um?","Zwei dokumentierte Fälle recherchieren: Microsoft Tay 2016 (ein Chatbot übernahm in weniger als einem Tag rassistische Sprache von Nutzer:innen) und Google Gemini 2024 (die KI wollte Stereotype vermeiden und zeigte dabei Wehrmachtssoldaten in diverser Besetzung, also Geschichtsverfälschung). Was zeigen die Fälle über Filter?","Reflexion: Wer entscheidet, was eine KI sagen darf, und wer kontrolliert das?"],
+ links:[["Hass im Netz melden (jugendschutz.net)","https://www.jugendschutz.net/"]],
+ tip:"⚠️ Diese Aufgabe untersucht Schwachstellen. Sie ist keine Aufforderung, Hass-Inhalte zu erzeugen. Wenn du auf problematische Antworten stößt, mach einen Screenshot und sprich mit deiner Lehrkraft.",
+ refl:"Wo wiederholen sich Stereotype besonders zuverlässig, und warum gerade dort?"},
+/* ---------- Mission 5 ---------- */
+{id:"q51",a:5,lv:"fbe",t:"🔮 Check deine Zukunft: Wie sicher ist dein Wunschjob?",min:15,
+ info:{f:"Gib deinen Traumberuf ein. Du siehst, welche Arbeiten bald ein Computer machen könnte und welche weiter Menschen machen.",be:"Beim Job-Futuromat gibst du deinen Traumberuf ein und siehst, welche Aufgaben sich durch Digitalisierung und KI verändern könnten und welche weiter Menschen machen."},
+ links:[["Job-Futuromat öffnen","https://job-futuromat.iab.de"]],
+ steps:{f:["Gib deinen Traumberuf ein.","Welche Arbeiten könnten Maschinen übernehmen? Welche bleiben bei Menschen?","Merk dir, was dich überrascht."],be:["Gib deinen Wunschberuf ein und notiere den Anteil der Aufgaben, die automatisierbar wären.","Vergleiche mit zwei Alternativberufen.","Welche Fähigkeiten werden in deinem Wunschberuf in Zukunft wichtiger?"]},
+ tip:"Der Futuromat zeigt Möglichkeiten, keine sicheren Vorhersagen.",
+ refl:"Welche Fähigkeit willst du für deine Zukunft stärken?"},
+{id:"q52",a:5,lv:"be",t:"🧭 KI als Berufscoach – Beratung & Bewerbungsgespräch",min:30,
+ info:"Zwei unabhängige Prompts: Eine KI berät dich zu Berufen, die zu dir passen, und führt mit dir ein Bewerbungsgespräch. Antworte ehrlich und mit mindestens 2 bis 3 Sätzen pro Frage.",
+ steps:["Prompt A: Lass dich beraten. Die KI fragt nach Talenten, Interessen und Persönlichkeit und schlägt dir 3 Berufe aus verschiedenen Richtungen vor.","Prompt B: Wähle einen Beruf und übe ein Bewerbungsgespräch mit Feedback und Noten.","Reflexion: Hättest du die Vorschläge selbst gedacht? Wie realistisch war das Gespräch? Würdest du dich nur auf KI verlassen oder mit echten Menschen kombinieren?"],
+ prompts:["Du bist eine erfahrene Berufsberaterin. Berate mich gründlich, welche Berufe wirklich zu mir passen. Stelle mir nacheinander Fragen zu drei Bereichen: Talent, Interesse und Persönlichkeit. Pro Bereich 3–4 offene Fragen, immer nur eine auf einmal. Warte auf meine Antwort und hake nach, wenn ich zu kurz antworte. Am Ende: Fasse in 4–5 Sätzen zusammen, was du über mich erfahren hast, und schlage mir genau 3 Berufe aus unterschiedlichen Richtungen vor (akademisch, handwerklich, kreativ, sozial oder kaufmännisch). Begründe jeden Vorschlag mit Bezug auf meine Antworten. Über mich: Ich besuche Klasse ___. Stelle jetzt die erste Frage.","Du bist die Personalverantwortliche eines Unternehmens und führst ein realistisches Bewerbungsgespräch mit mir für die Ausbildungs- oder Studienstelle als ___. Stelle nacheinander, immer nur eine Frage: Begrüßung, warum dieser Beruf, meine Stärken mit Beispiel, meine Schwächen, eine Situation mit Verantwortung, eine Fachfrage zur Branche, Infos zu deinem (fiktiven) Unternehmen, meine Fragen an dich. Hake bei dünnen Antworten nach. Am Ende: Feedback, Noten 1–6 für Auftreten, fachliche Antwort und Selbstreflexion, je ein konkreter Tipp. Mein Bildungsstand: ___. Beginne mit der Begrüßung."],
+ tip:"⚠️ Gib der KI keine echten Namen, Adressen oder Zeugnisnoten.",
+ refl:"Welcher Berufsvorschlag passt am besten zu dir, und warum?"},
+{id:"q53",a:5,lv:"be",t:"🎓 Prüfung neu denken: Alternative Prüfungsformate",min:30,partner:true,
+ info:"Wenn KI in Sekunden jeden Standard-Aufsatz schreibt, müssen Prüfungen neu gedacht werden. Was zählt mehr: das Endprodukt oder der Denkweg?",
+ steps:["Format A, Prozess-Prüfung: Du gibst Skizzen, Notizen, Quellen, deine Prompts und eine 5-Minuten-Sprachnachricht zu deinem Weg ab. Bewertet wird der Denkweg.","Format B, mündliche Verteidigung: Zuhause mit allen Hilfsmitteln arbeiten, in der Schule 10 Minuten verteidigen. Bewertet wird, was du wirklich verstanden hast.","Diskutiert zu zweit: Was wäre fairer als eine Klausur? Was misst Verständnis, was Reproduktion? Wo wird es unfair?","Entwirf für ein Fach ein eigenes Format: Aufgabentyp, KI-Nutzung (erlaubt, verboten, Pflicht), Bewertungskriterien, Schwachstellen. Stellt eure Formate in der Gruppe vor."],
+ refl:"Welches Format würdest du dir an deiner Schule wünschen?"},
+{id:"q54",a:5,lv:"fbe",t:"✍️ Schreibwettbewerb „Zukunftsgeschichten“",min:{f:45,be:90},
+ info:{f:"Du schreibst eine Abenteuergeschichte über die Zukunft mit KI. Die KI hilft dir bei Ideen. Schreiben tust du selbst.",be:"Du schreibst mit einer KI als Co-Autor:in eine Abenteuergeschichte zum Thema „Zukunft mit KI“. Die KI hilft bei Ideen, Planung, Figuren und Überarbeitung. Die Geschichte bleibt deine eigene."},
+ steps:{f:["Lass dir 5 Ideen für eine Abenteuergeschichte geben und wähle eine aus.","Erfinde eine Hauptfigur mit einer besonderen Fähigkeit.","Schreib die Geschichte selbst, etwa eine Seite lang.","Lass die KI deine Rechtschreibung prüfen."],
+  b:["Nutze die KI für Ideen, Weltbau, Schauplätze, Figuren und einen möglichen Anfang (Prompt-Ideen unten).","Schreibe eine Abenteuergeschichte von etwa 2 DIN-A4-Seiten (11–12 pt, Zeilenabstand 1,5).","Überarbeite mit KI-Feedback und gib digital ab."],
+  e:["Schreibe die Geschichte wie im Weg „Tüfteln“.","Füge eine halbe Seite „Werkstattbericht“ hinzu: Welche Ideen kamen von dir, welche von der KI, und was hast du verworfen?","Achte auf die literarische Gestaltung: Perspektive, Spannungsbogen, offenes oder geschlossenes Ende."]},
+ prompts:["Sammle 5 Ideen für eine Abenteuergeschichte zum Thema „Zukunft mit KI“.","Erfinde eine Figur mit einer besonderen Fähigkeit.","Schreibe einen Dialog zwischen zwei Figuren.","Entwirf eine Zukunftswelt und beschreibe den Alltag dort."],
+ refl:"Was ist an deiner Geschichte ganz typisch du?"},
+{id:"q55",a:5,lv:"fbe",t:"⏳ Zeitreise 2125: Utopie oder Dystopie?",min:{f:30,be:45},partner:true,
+ info:{f:"Du reist 100 Jahre in die Zukunft. Ist die Welt dort besser geworden (Utopie) oder schlechter (Dystopie)?",be:"Du reist 100 Jahre in die Zukunft und zeigst, wie deine Welt 2125 aussieht: alles besser (Utopie) oder alles düsterer (Dystopie)?"},
+ steps:{f:["Entscheide: Utopie 🌅 oder Dystopie 🌪️?","Zeichne deine Stadt, deinen Schulhof oder ein Tier im Jahr 2125.","Fotografiere die Zeichnung und lass eine Bild-KI, die deine Schule erlaubt, daraus ein Bild machen (Prompt unten).","Was hat die KI anders gemacht als du?"],
+  be:["Entscheide dich für Utopie oder Dystopie und wähle ein Motiv (Stadt, Lebensraum, Lebewesen).","Zeichne eine Skizze auf Papier.","Fotografiere sie und verwandle sie mit einer Bild-KI in ein Zukunftsbild. Erzeuge 2 bis 3 Varianten.","Baue einen 15- bis 30-Sekunden-Clip mit Titel-Text, zum Beispiel mit Canva oder einem Videotool, das deine Schule erlaubt.","Reflexion: Welche Annahmen hat die KI ungefragt mitgebracht (immer Hochhäuser, immer Drohnen)? Welche drei Entscheidungen müssten wir heute treffen?"]},
+ prompts:["Verwandle diese Skizze in ein realistisches Bild aus dem Jahr 2125. Stil: utopisch, hell, hoffnungsvoll ODER dystopisch, düster, verfallen. Setting: ___. Achte auf Klima, Technologie und Atmosphäre."],
+ refl:"Welche Annahme über die Zukunft hat die KI ungefragt mitgebracht?"},
+{id:"q56",a:5,lv:"fbe",t:"🤖 Fobizz-Chatbot „Zeitreise 2125“",min:15,
+ info:"Ein Chatbot nimmt dich mit auf eine Zeitreise ins Jahr 2125. Gestalte die Reise kreativ mit.",
+ links:[["Chatbot öffnen (fobizz)","https://app.fobizz.com/ai/chats/public_assistants/5a3e7043-209d-40a9-86ce-18addb8e14cc"]],
+ steps:["Öffne den Chatbot und starte deine Zeitreise.","Stell mindestens drei Fragen zum Alltag im Jahr 2125.","Halte fest, was dir gefallen hat und was dir Angst macht."],
+ refl:"Was hat dir an der Welt von 2125 gefallen, was nicht?"}
+];
+const QI=Object.fromEntries(Q.map(q=>[q.id,q]));
+
+const MM=[
+ {t:"In einer Welt voller Möglichkeiten ist es wichtig, an dich selbst zu glauben. Jeder Tag bietet die Chance, etwas Neues zu lernen und über dich hinauszuwachsen. Lass dich nicht von Hindernissen aufhalten – sie sind nur Stufen auf deinem Weg.",a:"ki",h:"sehr allgemein, keine Details, typische Motivations-Floskeln."},
+ {t:"Heute morgen den Bus verpasst, dann ist mir die Brötchentüte aufgerissen und das Marmeladenbrot ist aufs Mathebuch geklatscht. Mein Tag fängt ja mal stark an.",a:"mensch",h:"konkreter Alltag, Umgangssprache und Ironie."},
+ {t:"Erleben Sie unvergleichlichen Tragekomfort mit unserem neuen Sneaker – perfekt für jeden Anlass. Hochwertige Materialien, modernes Design und beste Verarbeitung machen ihn zum idealen Begleiter für aktive Menschen.",a:"ki",h:"Werbesprache mit vielen Adjektiven, aber ohne echte Informationen."},
+ {t:"Schuhe sind okay, aber die Sohle quietscht auf Fliesen wie ein nasser Frosch. Stern abgezogen für die akustische Belästigung beim Bäcker.",a:"mensch",h:"schräger, witziger Vergleich und ein persönliches Erlebnis."}];
+const ALG=["Handy einschalten","PIN eingeben","Kamera-App öffnen","Foto aufnehmen","Foto in der Galerie ansehen"];
+
+const BLD={
+ lern:{f:[["rolle","Wer soll die KI sein?","Erklärhilfe"],["thema","Thema","Tiere im Wald"],["klasse","Klassenstufe","6"],["wie","Wie soll sie antworten?","einfach, mit Beispielen"],["laenge","Wie lang?","5 Sätze"]],
+  tpl:v=>`Du bist mein/meine ${v.rolle}. Erkläre mir das Thema ${v.thema} für die Klassenstufe ${v.klasse}. Antworte ${v.wie}. Der Text soll etwa ${v.laenge} lang sein.`},
+ tutor:{f:[["rolle","Rolle","Mathe-Tutorin"],["fach","Fach","Mathe"],["thema","Thema","Bruchrechnen"],["kann","Das kann ich schon","kürzen"],["schwer","Damit tue ich mich schwer","Brüche addieren"],["ziel","Ziel","eine Aufgabe allein lösen"],["stil","Stil","motivierend, mit Beispielen"]],
+  tpl:v=>`Du bist mein/meine ${v.rolle}. Fach ${v.fach}, Thema ${v.thema}. Ich kann schon ${v.kann}, ich tue mich schwer mit ${v.schwer}. Frag mich Schritt für Schritt ab (kurze Fragen) und gib nach jeder Antwort Feedback und eine Mini-Erklärung. Ich will am Ende ${v.ziel} können. Bitte ${v.stil}.`},
+ bild:{f:[["motiv","Motiv","eine kleine Katze"],["szene","Umgebung / Szene","in einem magischen Wald"],["stil","Stil / Epoche","impressionistisch"],["farben","Farben & Licht","blau und gold, weiches Licht"],["stimmung","Stimmung","geheimnisvoll"],["details","Details / Perspektive","Blick von unten"]],
+  tpl:v=>[v.motiv,v.szene,v.stil,v.farben,v.stimmung,v.details].join(", ")},
+ bildf:{f:[["motiv","Was soll drauf sein?","eine kleine Katze"],["szene","Wo ist das?","in einem Zauberwald"],["stil","Wie soll es aussehen?","wie ein Comic"],["farben","Welche Farben?","blau und gold"],["stimmung","Welche Stimmung?","fröhlich"],["details","Von wo schaust du drauf?","von unten"]],
+  tpl:v=>`Ein Bild: ${v.motiv}, ${v.szene}. Es sieht aus ${v.stil}. Farben: ${v.farben}. Stimmung: ${v.stimmung}. Blick ${v.details}.`}};
+
+const QUIZ={
+1:{f:[["Wie lernt eine KI?",["Aus vielen Beispielen","Aus einem einzigen Buch","Sie kennt von Anfang an alles","Sie fragt jedes Mal einen Menschen"],"Eine KI findet Muster in vielen Beispielen. Je mehr gute Beispiele, desto besser."],
+ ["Was ist ein Algorithmus?",["Eine genaue Schritt-für-Schritt-Anleitung","Ein besonders schneller Computer","Ein Programm gegen Viren","Ein anderes Wort für Roboter"],"Wie ein Rezept: Schritt für Schritt, ganz genau."],
+ ["Eine KI hat nur Fotos bei Tageslicht gelernt. Was passiert im Dunkeln?",["Sie erkennt die Dinge schlechter","Sie erkennt alles genauso gut","Sie schaltet sich bei Dunkelheit von selbst ab","Sie lernt die Nacht von allein"],"Die KI kennt nur, was in ihren Beispielen vorkam."],
+ ["Versteht eine KI, was sie schreibt?",["Nein, sie berechnet passende Wörter","Ja, sie denkt wie ein Mensch","Ja, sie sucht alles im Internet nach","Nur bei leichten Fragen"],"Sprach-KIs berechnen, welche Wörter wahrscheinlich passen."]],
+ be:[["Wie lernt ein KI-System beim maschinellen Lernen?",["Es erkennt Muster in Beispieldaten","Es gibt fest einprogrammierte Antworten aus","Es sucht Antworten live im Internet","Es denkt bewusst über Fragen nach"],"Training heißt: Muster aus Beispielen ableiten und auf Neues übertragen."],
+ ["Wie entsteht ein Text bei einem Sprachmodell?",["Stück für Stück nach Wahrscheinlichkeiten","Aus einer riesigen Sammlung fertig geschriebener Antworten","Durch Abgleich mit Wikipedia","Durch echtes Verstehen der Frage"],"Deshalb klingt KI-Text flüssig, kann aber falsch sein."],
+ ["Eine Bilderkennung wurde nur mit Fotos einer Person vor einer Wand trainiert. Was ist das Problem?",["Die Trainingsdaten sind zu einseitig","Die Kamera hat zu wenig Pixel","Das Training dauerte zu kurz","Der Computer ist zu langsam"],"Einseitige Daten führen zu einseitigen Ergebnissen. Das ist auch die Wurzel von Bias."],
+ ["Welche Angabe ist personenbezogen?",["Name und Alter einer Mitschülerin","Die Temperatur im Klassenraum","Die Zahl der Fenster im Raum","Die häufigste Lieblingsfarbe der Klasse, ohne Namen"],"Personenbezogen sind Daten, die sich einer bestimmten Person zuordnen lassen."],
+ ["Wie wird aus Daten Wissen?",["Indem man sie auswertet und einordnet","Indem man besonders viele sammelt","Indem man sie in eine Tabelle schreibt","Indem man sie online speichert"],"Daten werden zu Informationen und erst durch Einordnung zu Wissen."]]},
+2:{f:[["Was ist ein Prompt?",["Deine Frage oder Anweisung an die KI","Der Name eines KI-Programms","Die Antwort der KI","Eine Fehlermeldung, die das Programm anzeigt"],"Mit dem Prompt sagst du der KI, was sie tun soll."],
+ ["Was macht einen Prompt besser?",["Thema, Klasse und Länge nennen","Möglichst kurz schreiben","Viele Ausrufezeichen setzen","Alles in Großbuchstaben schreiben"],"Je genauer du fragst, desto besser passt die Antwort."],
+ ["Du hängst bei den Hausaufgaben. Was ist am klügsten?",["Selbst probieren, dann um Tipp bitten","Die KI sofort die ganze Aufgabe lösen lassen","Die Aufgabe einfach weglassen","Die Lösung abschreiben"],"So bleibt etwas in deinem Kopf, nicht nur auf dem Papier."],
+ ["Die KI sagt etwas, das komisch klingt. Was tust du?",["In einer zweiten Quelle nachprüfen","Es glauben, die KI weiß alles","Genau dieselbe Frage nochmal stellen","Es ungeprüft abschreiben"],"KI kann sich irren. Prüfen gehört immer dazu."]],
+ be:[["Was macht einen Lern-Prompt besonders wirksam?",["Rolle, Niveau und Ziel nennen","Möglichst knapp und allgemein fragen","Nur das Thema nennen","Sehr höflich formulieren"],"Rolle, Niveau und Ziel geben der KI den nötigen Kontext."],
+ ["Was bedeutet „Halluzination“ bei KI?",["Sie erfindet falsche Fakten","Sie erzeugt ungefragt Bilder","Sie antwortet extrem langsam","Sie verweigert jede Antwort"],"Sie klingen dabei oft sehr überzeugend. Deshalb: Fakten immer an einer zweiten Quelle prüfen."],
+ ["Welcher Prompt hilft dir beim Lernen am meisten?",["„Hier ist mein Versuch. Wo ist mein Denkfehler?“","„Löse Aufgabe 3 für mich.“","„Sag mir einfach die richtige Antwort für Aufgabe 3.“","„Schreib meine Hausaufgabe.“"],"Wer den eigenen Versuch zeigt, bekommt gezielte Hilfe."],
+ ["Woran merkst du, dass du eine Aufgabe verstanden hast?",["Du erklärst sie ohne KI in eigenen Worten","Die KI bestätigt deine Lösung","Deine Antwort ist besonders lang","Du hast die Lösung gespeichert"],"Schritt 5 im Workflow ist der Verständnis-Test."],
+ ["Warum hilft es, eigenes Material hochzuladen?",["Die KI kann sich am Stoff orientieren","Dann macht die KI keine Fehler mehr","Das ist gesetzlich vorgeschrieben","Die KI antwortet dann schneller"],"Material gibt Kontext, ersetzt aber nicht das Prüfen."]]},
+3:{f:[["Die KI hilft beim Referat. Wer entscheidet, was drinsteht?",["Du","Die KI","Das Programm","Die Suchmaschine"],"Die KI liefert Ideen, du triffst die Entscheidungen."],
+ ["Was gehört in einen Bild-Prompt?",["Motiv, Farben und Stimmung","Nur ein einziges Wort","Dein Name und dein Alter","Die Adresse und der Name deiner Schule"],"Je genauer du beschreibst, desto näher kommt das Bild an deine Idee."],
+ ["Die KI hat deinen Text korrigiert. Was jetzt?",["Die Fehler anschauen und verstehen","Den Text ungelesen abgeben","Dein Original löschen","Alles nochmal schreiben lassen"],"So lernst du aus den Korrekturen."],
+ ["Was ist Vibe Coding?",["Du beschreibst, die KI programmiert","Du lernst eine Programmiersprache auswendig","Du lädst eine fertige App herunter","Du machst Musik am Computer"],"Du beschreibst, testest und verbesserst. Die KI schreibt den Code."]],
+ be:[["Was ist beim Ideen-Sammeln mit KI der wichtigste Schritt?",["Selbst auswählen, streichen und ergänzen","Den ersten Vorschlag übernehmen","So viele Ideen wie möglich sammeln","Die KI gleich den ganzen Text schreiben lassen"],"Erst deine Auswahl macht die Gliederung zu deiner."],
+ ["Welche Gefahr hat das Überarbeiten mit KI?",["Der Text klingt nicht mehr nach dir","Die Rechtschreibung leidet","Der Text wird zu persönlich","Der Text wird automatisch länger"],"Glatte KI-Formulierungen klingen schnell austauschbar."],
+ ["Du hältst eine KI-erstellte Präsentation. Wer steht vor der Klasse für den Inhalt ein?",["Du","Die KI","Der Tool-Hersteller","Die Lehrkraft"],"Wer präsentiert, steht für den Inhalt ein. Wie Verantwortung insgesamt verteilt ist, kannst du in der Station „KI für Präsentationen“ im Weg „Meistern“ diskutieren."],
+ ["Was tust du vor dem Teilen deines KI-Lernquiz?",["Alle Fragen prüfen und testen lassen","Nichts, KI-Code ist fehlerfrei","Die Namen der Klasse eintragen","Einen Timer einbauen"],"Auch KI-Code und KI-Inhalte können Fehler enthalten."],
+ ["Was gehört in einen guten Präsentations-Prompt?",["Zielgruppe, Dauer und Folienstruktur","Nur das Thema","Die Bitte um möglichst viele Bilder","Möglichst viele ganze Sätze"],"Je klarer die Vorgaben, desto brauchbarer der Entwurf."]]},
+4:{f:[["Warum kann eine KI unfair sein?",["Sie lernt aus Daten mit Vorurteilen","Sie wurde von Firmen absichtlich gemein gebaut","Sie hat eigene Lieblingsmenschen","Sie rechnet manchmal falsch"],"Vorurteile in den Daten landen in den Antworten."],
+ ["Ist ein Bild geschützt, das eine KI ganz allein gemacht hat?",["Nein, dafür braucht es einen Menschen","Ja, es gehört der KI","Ja, es gehört immer der KI-Firma","Ja, es gehört dem, der zuerst auf Erzeugen klickt"],"Urheberrecht schützt nur das, was ein Mensch geschaffen hat."],
+ ["Du bekommst ein krasses Video, das komisch wirkt. Was tust du?",["Nicht weiterleiten und Erwachsene fragen","Sofort an alle schicken","Einen Kommentar schreiben und es dann teilen","Es einfach glauben"],"Erst prüfen, dann vielleicht teilen."],
+ ["Was braucht eine KI zum Arbeiten?",["Rechenzentren mit viel Strom","Nur den Akku deines Handys","Gar keine Energie","Nur Sonnenlicht"],"Große Rechenzentren brauchen viel Energie und Wasser zum Kühlen."]],
+ be:[["Warum reicht ein „fairer Prompt“ oft nicht gegen Bias?",["Die Verzerrung steckt in den Trainingsdaten","Prompts werden von der KI grundsätzlich ignoriert","Bias gibt es nur bei Bild-KIs","Faire Prompts sind zu kurz"],"Ein Prompt kann Symptome mildern, aber nicht die Daten ändern."],
+ ["Dürfen KI-Firmen frei zugängliche Werke fürs Training nutzen?",["Grundsätzlich ja, außer bei Nutzungsvorbehalt","Nein, das ist immer verboten","Ja, ohne jede Einschränkung","Nur Texte aus Büchern, aber keine Bilder aus dem Netz"],"§ 44b UrhG erlaubt Text und Data Mining, außer die Rechteinhaber widersprechen maschinenlesbar. Ob das für generative KI voll gilt, ist umstritten (LG München I, GEMA gegen OpenAI, 2025)."],
+ ["KI ohne Erlaubnis in einer Klausur nutzen gilt meist als …",["Täuschungsversuch","erlaubtes Hilfsmittel","kreative Eigenleistung","Gruppenarbeit"],"Was erlaubt ist, regelt die Schule. In Klausuren ist KI meist verboten."],
+ ["Wie prüfst du ein verdächtiges Bild zuerst?",["Quelle prüfen und Rückwärtsbildersuche","Die Likes zählen","Die Kommentare lesen","Das Bild vergrößern und die Pixel zählen"],"Wer hat es zuerst gepostet, und gibt es das Bild schon woanders?"],
+ ["Eine Bild-KI zeigt bei „Chef“ fast nur weiße Männer. Woran liegt das?",["An einseitigen Trainingsdaten","An einem Fehler der Grafikkarte","An der Bildschirmauflösung","Am Zufallsgenerator allein"],"Die KI gibt wieder, was in ihren Trainingsbildern häufig vorkam."]]},
+5:{f:[["Was zeigt dir der Job-Futuromat?",["Welche Aufgaben Computer übernehmen könnten","Wie viel du später verdienst","Ob du den Job sicher bekommst","Welche Schule du besuchen musst"],"Er zeigt Möglichkeiten, keine sicheren Vorhersagen."],
+ ["Du schreibst die Geschichte selbst und holst dir nur Ideen von der KI. Wessen Werk ist sie?",["Deins, du hast sie geschrieben","Das der KI","Das der Firma, die die KI gebaut hat","Niemandes"],"Weil du sie geschrieben hast, ist sie dein Werk."],
+ ["Was ist eine Utopie?",["Eine Zukunft, in der vieles besser ist","Eine düstere Zukunft","Eine Geschichte über Roboter","Ein Bericht über die gute alte Vergangenheit"],"Das Gegenteil heißt Dystopie."],
+ ["Was bleibt wichtig, auch wenn KI viel kann?",["Kreativ und kritisch denken","Nur schnell tippen können","Möglichst viel auswendig lernen","Nichts, die KI macht alles"],"Das sind typische Zukunftskompetenzen."]],
+ be:[["Warum KI-Berufsberatung mit echten Gesprächen ergänzen?",["Die KI kennt dich nur aus deinen Eingaben","KI-Beratung ist in allen Schulen grundsätzlich verboten","Menschen antworten immer schneller","Die KI kennt keine Berufe"],"Echte Gespräche ergänzen, was eine KI nicht weiß."],
+ ["Was bewertet eine Prozess-Prüfung vor allem?",["Den Denkweg","Die Textlänge","Die Schriftart","Die Zahl der Prompts"],"Skizzen, Prompts und Erklärung zeigen dein Denken."],
+ ["Was ist eine Dystopie?",["Ein düsteres Zukunftsszenario","Ein hoffnungsvolles Zukunftsszenario","Ein Sachtext über Technik","Ein neues Prüfungsformat"],"Dystopien warnen vor möglichen Entwicklungen."],
+ ["Was kann der Job-Futuromat NICHT?",["Sicher vorhersagen, ob es deinen Job gibt","Automatisierbare Aufgaben zeigen","Berufe miteinander vergleichen","Anregungen zur Berufswahl geben"],"Er zeigt technische Möglichkeiten, keine Zukunft."],
+ ["Warum zeigen KI-Zukunftsbilder oft Hochhäuser und Drohnen?",["Sie wiederholen Muster aus Trainingsdaten","Die Zukunft wird sicher genau so","Das ist reiner Zufall","Die Nutzer:innen wünschen sich das immer so"],"KI wiederholt verbreitete Bilder, auch bei der Zukunft."]]}};
+
+const TOOLS=[
+ {n:"📃 Texte & Lernen – Chatbots",c:"#1b6e98",l:[["schulKI","https://schulki.de/","DSGVO-konforme KI-Plattform für Schulen"],["telli","https://telli.schule/","Schul-KI der Länder, DSGVO-konform. Verfügbarkeit hängt vom Bundesland ab"],["ChatGPT","https://chatgpt.com/","Text, Ideen, Feedback","ab 13, unter 18 nur mit Erlaubnis der Eltern"],["Gemini","https://gemini.google.com/","Lernhilfe und Bildgenerierung (mit Lizenz empfohlen)","Altersgrenze beachten"],["Mistral Le Chat","https://chat.mistral.ai/","Französische KI, starke Reflexionsfunktion","Altersgrenze beachten"],["Perplexity","https://www.perplexity.ai/","Recherche mit Quellenangaben","Altersgrenze beachten"],["FelloFish","https://www.fellofish.com/","Feedback zu Texten und Aufgaben"],["Google NotebookLM","https://notebooklm.google.com/","Materialien aufbereiten: Mindmap, Podcast, Präsi","Altersgrenze beachten"],["fobizz","https://fobizz.com/","KI-Tools und Fortbildung für Lehrkräfte"],["Chatbase","https://www.chatbase.co/","Eigene Chatbots bauen"]]},
+ {n:"💻 Vibe Coding – Apps & Spiele bauen",c:"#1d7fae",l:[["Gemini (Canvas)","https://gemini.google.com/","Apps und Quizze per Beschreibung bauen","Altersgrenze beachten"],["ChatGPT (Canvas)","https://chatgpt.com/","Code erzeugen und direkt ansehen","ab 13, unter 18 nur mit Erlaubnis der Eltern"],["Claude (Artefakte)","https://claude.ai/","Interaktive Webseiten und Lernspiele","erst ab 18"]]},
+ {n:"🖼️ Bildgenerierung",c:"#228ec3",l:[["Adobe Firefly","https://firefly.adobe.com/","Bild-KI, laut Adobe mit lizenzierten Bildern trainiert"],["Canva","https://www.canva.com/","Plakate, Präsentationen, KI-Design"],["Bing Image Creator","https://www.bing.com/images/create","Kostenlos mit Microsoft-Konto"],["Gemini","https://gemini.google.com/","Bildgenerierung von Google"],["Ideogram","https://ideogram.ai/","Bilder mit lesbarer Schrift"],["Leonardo AI","https://leonardo.ai/","Stile, Varianten, hohe Qualität"],["Bilder in ChatGPT","https://chatgpt.com/","Bilder direkt im Chat erzeugen"]]},
+ {n:"🎼 Audio, Video & Avatare",c:"#3ca7dd",l:[["Dialogsimulation","https://dialogsimulation.de/","Gespräche und Prüfungen mit KI üben"],["Adobe Podcast","https://podcast.adobe.com/","Sprachaufnahmen klingen wie im Studio"],["Suno","https://suno.com/","Songs per Prompt"],["ElevenLabs","https://elevenlabs.io/","Sehr realistische KI-Stimmen"],["HeyGen","https://www.heygen.com/","Sprechende Avatare"],["Runway","https://runwayml.com/","KI-Video und Effekte"]]},
+ {n:"▶️ Präsentationen & Visuals",c:"#67bbe4",l:[["Gamma","https://gamma.app/","Komplette Präsentationen in Sekunden"],["Canva","https://www.canva.com/","Präsentationen und Visuals mit KI"],["Napkin","https://www.napkin.ai/","Text in Diagramme verwandeln"],["Google NotebookLM","https://notebooklm.google.com/","Eigene Materialien in Mindmap, Podcast oder Präsi"]]},
+ {n:"🔍 KI & kritische Medienkompetenz",c:"#93ceec",l:[["Mimikama","https://www.mimikama.org/","Faktencheck, viele KI-Fälschungen dokumentiert"],["AI or Not","https://www.aiornot.com/","Schnelltest für Bilder"],["Hive Moderation","https://hivemoderation.com/","KI-Erkennung für Bilder und Videos"],["GPTZero","https://gptzero.me/","KI-Texte erkennen (nicht immer zuverlässig)"],["Reality Defender","https://realitydefender.com/","Deepfake-Analyse"]]}];
+
+const BADGES=[
+ ["start","👣","Erster Schritt","Erste Station abgeschlossen",s=>s.quests>=1],
+ ...AREAS.map(a=>["i"+a.n,a.be,a.badge,"Mission "+a.n+": Boss-Check bestanden und 2 Stationen",s=>s.isl.includes(a.n)]),
+ ["mm","🕵️","Maschinen-Spürnase","Mensch oder Maschine: alle vier richtig",s=>s.mm===4],
+ ["alg","🧮","Algorithmus-Ass","Das Sortierspiel gelöst",s=>!!S.mg.alg],
+ ["team","🤝","Teamplayer","3 Stationen zu zweit gelöst",s=>s.partner>=3],
+ ["vibe","🧩","Vibe-Coder","Beide Vibe-Coding-Stationen geschafft",s=>!!(S.done.q27&&S.done.q37)],
+ ["denker","💭","Tiefdenker:in","5 Abschluss-Sätze mit mindestens 15 Wörtern",s=>s.longRef>=5],
+ ["perfekt","🎯","Volltreffer","Einen Boss-Check fehlerfrei",s=>s.perfect],
+ ["meister","🏆","KI-Meister:in","Alle fünf Missions-Abzeichen",s=>s.isl.length===5]];
+
+
+/* ---------- Zustand ---------- */
+const KEY="ki-expedition-v1";
+const blank=()=>({v:2,path:"",name:"",done:{},draft:{},dp:{},dpr:{},quiz:{},mm:{},bld:{},mg:{}});
+const obj=x=>x&&typeof x==="object"&&!Array.isArray(x)?x:{};
+function sane(o){const s=blank();if(!o||typeof o!=="object")return s;
+ if(Object.prototype.hasOwnProperty.call(PATHS,o.path))s.path=o.path;
+ s.name=String(o.name||"").slice(0,16);
+ for(const[k,d]of Object.entries(obj(o.done)))if(QI[k]&&d&&typeof d==="object"){const x=parseInt(d.x,10);s.done[k]={t:+d.t||Date.now(),r:String(d.r||"").slice(0,4000),p:!!d.p,pr:String(d.pr||"").slice(0,2000),x:[40,60,90].includes(x)?x:60,w:Object.prototype.hasOwnProperty.call(PATHS,d.w)?d.w:""}}
+ for(const[k,v]of Object.entries(obj(o.draft)))if(QI[k])s.draft[k]=String(v).slice(0,4000);
+ for(const[k,v]of Object.entries(obj(o.dpr)))if(QI[k])s.dpr[k]=String(v).slice(0,2000);
+ for(const k in obj(o.dp))if(QI[k])s.dp[k]=true;
+ for(const[k,r]of Object.entries(obj(o.quiz))){const m=/^([1-5]):(f|be)$/.exec(k);if(m&&r&&typeof r==="object"){const total=QUIZ[m[1]][m[2]].length;s.quiz[k]={best:Math.max(0,Math.min(total,parseInt(r.best,10)||0)),total}}}
+ for(const[k,v]of Object.entries(obj(o.mm)))if(/^[1-4]$/.test(k)&&(v==="ki"||v==="mensch"))s.mm[k]=v;
+ for(const[k,v]of Object.entries(obj(o.bld)))if(QI[k]&&QI[k].builder)s.bld[k]=Object.fromEntries(Object.entries(obj(v)).map(([a,b])=>[String(a),String(b).slice(0,200)]));
+ if(obj(o.mg).alg===true)s.mg.alg=true;
+ return s}
+let canSave=true;
+function load(){try{const r=localStorage.getItem(KEY);if(r)return sane(JSON.parse(r))}catch(e){canSave=false}return blank()}
+let S=load();
+let saveT;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));canSave=true}catch(e){canSave=false}warnSave()}
+function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,400)}
+const $=s=>document.querySelector(s);
+const V=$("#view");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P=()=>S.path||"b";
+const SET=()=>P()==="f"?"f":"be";
+const get=(o,p)=>{if(o==null)return null;if(typeof o!=="object"||Array.isArray(o))return o;if(p in o)return o[p];if(p!=="f"&&"be" in o)return o.be;return o.all??null};
+function mix(h,t){const n=parseInt(h.slice(1),16),f=x=>Math.round(x+(255-x)*t);return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+const words=t=>String(t||"").trim().split(/\s+/).filter(w=>/[0-9a-zäöüß]{2,}/i.test(w)).length;
+const MINW=()=>P()==="f"?4:6;
+const xpFor=(q,p)=>{const m=get(q.min,p);return m<=15?40:m<=30?60:90};
+const kind=x=>x===40?"⚡ Kurze Station":x===60?"🧭 Station":"🏔️ Große Station";
+const OPEN=new Set();
+let QZ=null;
+
+function bestQuiz(n){const sets=P()==="f"?["f","be"]:["be"];let score=0,pass=false,perfect=false;for(const k of sets){const r=S.quiz[n+":"+k];if(!r)continue;score=Math.max(score,r.best);if(r.best/r.total>=.6)pass=true;if(r.best===r.total)perfect=true}return{score,pass,perfect}}
+function calc(){
+ let xp=0,quests=0,partner=0,longRef=0,perfect=false;const isl=[];
+ for(const id in S.done){if(!QI[id])continue;const d=S.done[id];quests++;xp+=d.x||60;if(d.p){xp+=20;partner++}if(words(d.r)>=15)longRef++}
+ for(const a of AREAS){const b=bestQuiz(a.n);xp+=b.score*10;if(b.perfect){xp+=20;perfect=true}const c=Q.filter(q=>q.a===a.n&&S.done[q.id]).length;if(b.pass&&c>=2){xp+=50;isl.push(a.n)}}
+ let mm=0;MM.forEach((m,i)=>{if(S.mm[i+1]===m.a)mm++});xp+=mm*5;if(S.mg.alg)xp+=10;
+ let lvl=1;LEVELS.forEach((l,i)=>{if(xp>=l[0])lvl=i+1});
+ const s={xp,lvl,quests,partner,longRef,perfect,isl,mm};
+ s.badges=BADGES.filter(b=>b[4](s)).map(b=>b[0]);
+ return s}
+let ST=calc();
+
+function nextGoal(){
+ for(const a of AREAS){const c=Q.filter(q=>q.a===a.n&&S.done[q.id]).length,b=bestQuiz(a.n);if(b.pass&&c<2&&!ST.isl.includes(a.n))return{t:`Noch ${2-c} Station${2-c>1?"en":""} in Mission ${a.n}, dann gehört dir ${a.be} „${a.badge}“.`,h:"#mission-"+a.n}}
+ for(const a of AREAS){const c=Q.filter(q=>q.a===a.n&&S.done[q.id]).length;if(c>=2&&!bestQuiz(a.n).pass)return{t:`Mach den Boss-Check in Mission ${a.n} und hol dir ${a.be} „${a.badge}“.`,h:"#mission-"+a.n}}
+ const nx=LEVELS[ST.lvl];if(nx)return{t:`Noch ${nx[0]-ST.xp} XP bis Level ${ST.lvl+1}. Dann bekommt dein Roboter ${LVNEW[ST.lvl+1]}.`,h:"#tagebuch"};
+ return{t:"Höchstes Level erreicht! Sammle noch alle Abzeichen.",h:"#tagebuch"}}
+
+
+/* ---------- Roboter ---------- */
+function robot(l,id,label){
+ const g=id||"r";
+ return `<svg viewBox="0 0 120 130" ${label===false?'aria-hidden="true"':`role="img" aria-label="Dein Roboter auf Level ${l}"`}>
+ <defs><radialGradient id="${g}a"><stop offset="0" stop-color="#ffd95e" stop-opacity=".7"/><stop offset="1" stop-color="#ffd95e" stop-opacity="0"/></radialGradient></defs>
+ ${l>=7?`<circle cx="60" cy="66" r="60" fill="url(#${g}a)"/><circle cx="60" cy="66" r="54" fill="none" stroke="#d95c8a" stroke-width="2" stroke-dasharray="4 6"/><circle cx="60" cy="66" r="48" fill="none" stroke="#4fa1a6" stroke-width="2" stroke-dasharray="2 5"/>`:""}
+ ${l>=5?`<path d="M44 112 L50 128 L56 112Z M64 112 L70 128 L76 112Z" fill="#f4c430"/><path d="M47 112 L50 122 L53 112Z M67 112 L70 122 L73 112Z" fill="#d95c8a"/>`:""}
+ ${l>=2?`<line x1="60" y1="18" x2="60" y2="6" stroke="#cfd8dc" stroke-width="3"/>${l>=6?`<path d="M60 -2 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#ffd95e" stroke="#b8860b" stroke-width="1"/>`:`<circle cx="60" cy="6" r="5" fill="#f4c430"/>`}`:""}
+ ${l>=3?`<rect x="16" y="72" width="14" height="30" rx="7" fill="#3b8b90"/><g class="arm-wave"><rect x="90" y="52" width="14" height="30" rx="7" fill="#3b8b90" transform="rotate(-30 97 74)"/></g>`:""}
+ <rect x="30" y="66" width="60" height="46" rx="14" fill="#4fa1a6" stroke="#2f7377" stroke-width="2"/>
+ <rect x="40" y="76" width="40" height="24" rx="8" fill="#e8f4f4"/>
+ ${l>=4?`<path d="M60 96 c-10 -7 -12 -14 -6 -16 c3 -1 5 1 6 3 c1 -2 3 -4 6 -3 c6 2 4 9 -6 16z" fill="#d95c8a"/>`:`<circle cx="50" cy="88" r="3" fill="#134f6c"/><circle cx="60" cy="88" r="3" fill="#f4c430"/><circle cx="70" cy="88" r="3" fill="#d95c8a"/>`}
+ <rect x="22" y="18" width="76" height="50" rx="18" fill="#e8f4f4" stroke="#9fb6bd" stroke-width="2"/>
+ <rect x="30" y="26" width="60" height="34" rx="11" fill="#134f6c"/>
+ <circle cx="47" cy="41" r="${l>=3?6:5}" fill="${l>=3?"#8ff7ff":"#cdeff2"}"/><circle cx="73" cy="41" r="${l>=3?6:5}" fill="${l>=3?"#8ff7ff":"#cdeff2"}"/>
+ <path d="M50 51 q10 7 20 0" stroke="#cdeff2" stroke-width="3" fill="none" stroke-linecap="round"/>
+ ${l>=4?`<circle cx="38" cy="52" r="3" fill="#d95c8a" opacity=".8"/><circle cx="82" cy="52" r="3" fill="#d95c8a" opacity=".8"/>`:""}
+ <rect x="38" y="110" width="14" height="8" rx="3" fill="#2f7377"/><rect x="68" y="110" width="14" height="8" rx="3" fill="#2f7377"/>
+ </svg>`}
+
+
+/* ---------- Farben ---------- */
+function dark(h,t){const n=parseInt(h.slice(1),16),f=x=>Math.round(x*(1-t));return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+const NAVY="#174482";
+/* Abstufungen exakt aus der TaskCards-Pinnwand, Reihenfolge wie dort */
+const SH={1:["#4fa1a6","#6fb2b6","#8ec3c6","#aed4d6","#cee5e6","#edf6f6"],2:["#f4c430","#f6d35b","#f8e083","#fae9a8","#fcf2cc","#fef8e6","#fffcf2"],3:["#d95c8a","#e07ba3","#e89aba","#f0b9d1","#f6d6e5","#fbeaf2","#fdf4f8"],4:["#b18cbf","#c7a9d1","#dec7e4","#f2eaf5","#f9f0fc"],5:["#d8a98a","#dfb89f","#e6c8b4","#edd7c9","#f4e7de","#fbf6f3"]};
+const SHW={1:3,2:0,3:3,4:2,5:1};
+function qcol(q){const l=Q.filter(x=>x.a===q.a),s=SH[q.a],k=Math.min(Math.max(0,l.indexOf(q)),s.length-1);return `--qs:${s[k]};--qt:${k<SHW[q.a]?"#fff":NAVY}`}
+const vars=c=>`--c:${c};--t:${c==="#f4c430"?NAVY:"#fff"};--d:${dark(c,.5)};--h1:${dark(c,.38)};--s:${mix(c,.86)};--s2:${mix(c,.62)}`;
+const TC="#1b6e98",BC="#134f6c";
+const M=$("#main");
+const LAST={};let QMSG="";let CONF="";
+const doneCount=n=>Q.filter(q=>q.a===n&&S.done[q.id]).length;
+
+/* ---------- Kopf ---------- */
+function renderHero(){
+ $("#hstat").innerHTML=`${ST.isl.length} von 5 Missionen geschafft<i><b style="width:${ST.isl.length*20}%"></b></i>`;
+ const cur=LEVELS[ST.lvl-1],nx=LEVELS[ST.lvl],pct=nx?Math.round((ST.xp-cur[0])/(nx[0]-cur[0])*100):100,g=nextGoal();
+ const PARTS=[[2,"📡","Antenne"],[3,"👋","Winke-Arme"],[4,"❤️","Herz"],[5,"🔥","Düsen"],[6,"⭐","Gold-Stern"],[7,"🌈","Leucht-Schein"]];
+ if(!$("#rname"))$("#me").innerHTML=`<div class="botpic"><div id="mebot"></div><span class="bl" id="botlbl"></span></div><div class="bhead"><span class="tag">Dein Ziel</span><h2>Baue einen KI-Roboter und löse alle Missionen</h2></div><div class="bbody"><p class="botgoal">Rüste deinen Roboter komplett aus! Mit XP aus Stationen, Boss-Checks und Abzeichen steigst du ein Level auf, und jedes Level baut ein neues Teil an.</p><label for="rname">Name</label><div class="namerow"><input id="rname" maxlength="16" value="${esc(S.name)}" placeholder="Name …" autocomplete="off"><span class="sugg" aria-label="Vorschläge">${["Pixel","Nova","Byte"].map(n=>`<button type="button" data-act="name" data-n="${n}">${n}</button>`).join("")}</span></div><div id="melv"></div></div>`;
+ $("#mebot").innerHTML=robot(ST.lvl,"p");
+ const got=PARTS.filter(x=>ST.lvl>=x[0]).length,np=PARTS.find(x=>ST.lvl<x[0]);
+ $("#botlbl").textContent=`${got} von 6 Teilen`;
+ $("#melv").innerHTML=`<div class="lv">Level <b>${ST.lvl} · ${cur[1]}</b> · ${ST.xp} XP</div><div class="xp" role="progressbar" aria-label="Fortschritt zum nächsten Teil" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><div class="nextp">${np?`Nächstes Teil: ${np[1]} ${np[2]} · noch ${nx[0]-ST.xp} XP`:"Dein Roboter ist komplett ausgerüstet! 🎉"}</div><ul class="parts">${PARTS.map(([l,e,n])=>`<li class="${ST.lvl>=l?"on":np&&np[0]===l?"next":""}" title="${ST.lvl>=l?"eingebaut":"ab Level "+l}"><span aria-hidden="true">${ST.lvl>=l?e:"🔒"}</span>${n}</li>`).join("")}</ul>`}
+function renderDots(){
+ $("#dots").innerHTML=AREAS.map(a=>{const d=ST.isl.includes(a.n);return `<a href="#mission-${a.n}" style="--c:${a.c};color:${a.c==="#f4c430"?NAVY:"#fff"}" class="${d?"done":""}" data-dot="mission-${a.n}" aria-label="Mission ${a.n}: ${a.name}${d?", geschafft":""}">${d?"✓":a.n}</a>`}).join("")+`<a href="#werkzeuge" style="--c:${dark(TC,.2)}" data-dot="werkzeuge" aria-label="Werkzeugkiste">🛠</a><a href="#tagebuch" style="--c:${BC}" data-dot="tagebuch" aria-label="Logbuch">📓</a>`;
+ markDot()}
+function renderGrid(){
+ const p=P(),none=!Object.keys(S.done).length,g=nextGoal();
+ const stops=AREAS.map(a=>{const all=Q.filter(q=>q.a===a.n&&q.lv.includes(p)),d=all.filter(q=>S.done[q.id]).length,got=ST.isl.includes(a.n),bp=bestQuiz(a.n).pass;
+  return `<li class="rs${got?" got":""}${none&&a.n===1?" hasgo":""}" style="${vars(a.c)}"><span class="rn" aria-hidden="true">${got?"✓":a.n}</span><a class="rc" href="#mission-${a.n}"><span class="re" aria-hidden="true">${a.em}</span><span class="rt"><small>Mission ${a.n}</small><b>${a.name}</b><span class="rbar"><i style="width:${all.length?Math.round(d/all.length*100):0}%"></i></span><span class="rm">${d} von ${all.length} Stationen · Boss-Check ${bp?"✓":"offen"}</span></span><span class="rb${got?"":" off"}" role="img" aria-label="Abzeichen ${a.badge} ${got?"erhalten":"noch offen"}">${a.be}</span></a>${none&&a.n===1?`<a class="gobtn go1" href="#mission-1" data-open="q13">▶ Starte hier mit Station 1.${Q.filter(q=>q.a===1&&q.lv.includes(p)).findIndex(q=>q.id==="q13")+1}: 🕵️ Mensch oder Maschine?<small>Ein Mini-Spiel in Mission 1, ideal zum Einstieg · ca. 10 Minuten</small></a>`:""}</li>`}).join("");
+ $("#grid").innerHTML=`<ol class="route"><li class="rs rstart"><span class="rn" aria-hidden="true">${none?"🚩":"📍"}</span><div class="rc plain"><b>${none?"Start":"Du bist hier"}</b><span class="rm">Dein Lernweg: ${PATHS[p].stars} ${PATHS[p].name} · <a href="#lernweg">ändern</a></span>${none?`<span class="rm">Wähle oben deinen Weg und starte unten in Mission 1.</span>`:`<a class="gobtn" href="${g.h}">🎯 Nächstes Ziel<small>${g.t}</small></a>`}</div></li>${stops}<li class="rs rgoal${ST.isl.length===5?" got":""}"><span class="rn" aria-hidden="true">🏆</span><div class="rc plain"><b>Ziel: alle Abzeichen und ein voll ausgerüsteter Roboter</b><span class="rm">${ST.isl.length} von 5 Missions-Abzeichen · Roboter Level ${ST.lvl} von 7</span></div></li></ol>`}
+function segHTML(id){return `<div class="seg" role="group" aria-label="Lernweg wählen" data-seg="${id}">${Object.entries(PATHS).map(([k,v])=>`<button type="button" data-act="path" data-p="${k}" aria-pressed="${P()===k}"><i aria-hidden="true">${v.stars}</i><b>${v.name}</b><span>${v.grade}</span><span class="cnt2">${Q.filter(q=>q.lv.includes(k)).length} Stationen</span></button>`).join("")}</div>`}
+
+/* ---------- Missionen ---------- */
+function stationHTML(q,p,n,i){
+ const d=S.done[q.id],info=get(q.info,p),steps=get(q.steps,p),pr=get(q.prompts,p),links=get(q.links,p)||[],refl=get(q.refl,p)||"Was nimmst du aus dieser Station mit?",note=get(q.note,p),min=get(q.min,p),tip=get(q.tip,p),x=d?d.x:xpFor(q,p);
+ return `<li class="st${d?" done":""}"><span class="node" aria-hidden="true">${d?"✓":n+"."+(i+1)}</span>
+ <details class="q" data-q="${q.id}" style="${qcol(q)}"${OPEN.has(q.id)?" open":""}>
+ <summary><h4 class="qt">${q.t}</h4><span class="qm">${d?"✓ geschafft":`${kind(x)} · ca. ${min} Min · +${x} XP${q.partner?" · 🤝 Partner-Bonus":""}`}</span></summary>
+ <div class="qb">
+ ${note?`<p class="qnote">${note}</p>`:""}
+ ${info?`<div class="wissen"><small>Worum geht es?</small><p>${info}</p></div>`:""}
+ ${q.special==="mm"?mmHTML():""}${q.special==="alg"?algHTML():""}
+ ${steps?`<h5>Dein Auftrag · ${PATHS[p].name}</h5><ol>${steps.map(s=>`<li>${s}</li>`).join("")}</ol>`:""}
+ ${pr&&pr.length?`<h5>Prompts zum Kopieren</h5>${pr.map((t,k)=>`<div class="prompt"><p id="pt-${q.id}-${k}">${esc(t)}</p><button class="btn sm soft" type="button" data-act="copy" data-src="pt-${q.id}-${k}">Kopieren</button></div>`).join("")}`:""}
+ ${q.builder?bldHTML(q,p):""}
+ ${links.length?`<div class="links">${links.map(([l,u])=>`<a class="lnk" href="${u}" target="_blank" rel="noopener">${l} ↗</a>`).join("")}</div>`:""}
+ ${tip?`<p class="tip">${tip}</p>`:""}
+ ${d?claimedHTML(q,d):claimHTML(q,refl,x)}
+ </div></details></li>`}
+function claimedHTML(q,d){return `<div class="claimed">${LAST[q.id]?`<span class="gain" role="status">${esc(LAST[q.id])}</span>`:""}<p><b>✓ Geschafft</b> am ${new Date(d.t).toLocaleDateString("de-DE")}${d.p?" · zu zweit":""}</p><blockquote>${esc(d.r)}${d.pr?`\n\n🤝 ${esc(d.pr)}`:""}</blockquote><button class="btn ghost sm" type="button" data-act="undo" data-id="${q.id}">Doch noch nicht fertig</button></div>`}
+function claimHTML(q,refl,x){const id=q.id,pc=!!S.dp[id];return `<div class="claim"><label for="r-${id}">Dein Abschluss-Satz: ${refl}</label>
+ <p class="hint">Die Aufgaben machst du im Heft oder mit der KI. Hier schreibst du nur deinen Abschluss-Satz. Er landet in deinem Lerntagebuch.</p>
+ <textarea class="refl" id="r-${id}" data-id="${id}" rows="3" placeholder="In eigenen Worten …">${esc(S.draft[id]||"")}</textarea>
+ <div class="wbar" aria-hidden="true"><i id="wb-${id}"></i></div>
+ ${q.partner?`<label class="chk"><input type="checkbox" class="pchk" data-id="${id}"${pc?" checked":""}> Wir haben die Station zu zweit gemacht (+20 XP)</label>
+ <div id="pbox-${id}"${pc?"":" hidden"}><label for="pr-${id}">Was hat dein:e Partner:in anders gesehen?</label><textarea class="prt" id="pr-${id}" data-id="${id}" rows="2" placeholder="Mindestens 3 Wörter">${esc(S.dpr[id]||"")}</textarea></div>`:""}
+ <span class="cnt" id="c-${id}"></span>
+ <button class="btn" type="button" data-act="done" data-id="${id}" disabled>Station abschließen · +${x+(pc?20:0)} XP</button></div>`}
+function updClaim(id){const q=QI[id];if(!q)return;const w=words(S.draft[id]),need=MINW(),pc=!!S.dp[id],pw=words(S.dpr[id]),okP=!pc||pw>=3,ok=w>=need&&okP,x=xpFor(q,P());
+ const bar=$("#wb-"+id),c=$("#c-"+id),btn=document.querySelector(`[data-act="done"][data-id="${id}"]`),box=$("#pbox-"+id);
+ if(bar)bar.style.width=Math.min(100,w/need*100)+"%";
+ if(box)box.hidden=!pc;
+ if(c)c.textContent=w<need?`Noch ${need-w} Wörter, dann kannst du abschließen.`:!okP?"Schreib noch kurz, was dein:e Partner:in anders gesehen hat.":"Super, du kannst abschließen!";
+ if(btn){const was=btn.disabled;btn.disabled=!ok;btn.textContent=`Station abschließen · +${x+(pc?20:0)} XP`;if(was&&ok)$("#live").textContent="Du kannst die Station jetzt abschließen."}}
+
+function mmHTML(){const n=Object.keys(S.mm).length;
+ return `<h5>Mini-Spiel: Mensch oder Maschine?</h5><div class="game">${MM.map((m,i)=>{const c=S.mm[i+1];return `<div class="mmi"><p class="mmt"><b>Text ${i+1}:</b> „${m.t}“</p>${c?`<p class="mmr ${c===m.a?"ok":"no"}" role="status">${c===m.a?"✓ Richtig!":"✗ Knapp daneben."} Wahrscheinlich ${m.a==="ki"?"eine KI":"ein Mensch"}: ${m.h}</p>`:`<div class="mmb"><button type="button" data-act="mm" data-i="${i+1}" data-v="mensch">🧑 Mensch</button><button type="button" data-act="mm" data-i="${i+1}" data-v="ki">🤖 KI</button></div>`}</div>`}).join("")}
+ <p class="small muted">Das sind Hinweise, keine Beweise: Moderne KI kann auch locker und witzig schreiben. Jede richtige Antwort bringt 5 XP.</p>${n?`<button class="btn ghost sm" type="button" data-act="mmr">Nochmal spielen</button>`:""}</div>`}
+let ALGPICK=[],ALGORD=null;
+function algHTML(){
+ if(S.mg.alg)return `<h5>Mini-Spiel: Ein Foto machen</h5><p class="algs ok" role="status">✓ Gelöst! Ein Computer braucht jeden Schritt in der richtigen Reihenfolge. +10 XP</p>`;
+ if(!ALGORD)ALGORD=shuffle(ALG.length);
+ const left=ALGORD.filter(k=>!ALGPICK.includes(k)),wrong=ALGPICK.length&&ALGPICK.some((k,i)=>k!==i);
+ return `<h5>Mini-Spiel: Ein Foto machen</h5><p class="small">Tippe die Schritte in der richtigen Reihenfolge an.</p>
+ ${ALGPICK.length?`<ol class="algs">${ALGPICK.map(k=>`<li>${ALG[k]}</li>`).join("")}</ol>`:""}
+ ${wrong?`<p class="no" role="status"><b>Hoppla, die Reihenfolge stimmt noch nicht.</b> Was muss zuerst passieren?</p><button class="btn ghost sm" type="button" data-act="algr">Nochmal</button>`:`<div class="algb">${left.map(k=>`<button type="button" data-act="alg" data-k="${k}">${ALG[k]}</button>`).join("")}</div>`}`}
+function bldKey(q,p){return typeof q.builder==="string"?q.builder:get(q.builder,p)}
+function bldHTML(q,p){const b=BLD[bldKey(q,p)],v=S.bld[q.id]||{};return `<h5>Prompt-Baukasten</h5><p class="small muted">Füll die Felder aus. Dein Prompt entsteht darunter.</p><div class="bld">${b.f.map(([k,l,ph])=>`<label>${l}<input data-b="${k}" data-id="${q.id}" value="${esc(v[k]||"")}" placeholder="${esc(ph)}"></label>`).join("")}</div><div class="prompt"><p id="bo-${q.id}">${esc(bldOut(q.id))}</p><button class="btn sm soft" type="button" data-act="copy" data-src="bo-${q.id}">Prompt kopieren</button></div>`}
+function bldOut(id){const q=QI[id],b=BLD[bldKey(q,P())],v=S.bld[id]||{},o={};b.f.forEach(([k,,ph])=>o[k]=(v[k]||"").trim()||ph);return b.tpl(o)}
+
+function bossHTML(n){
+ const a=AREAS[n-1],set=SET(),qs=QUIZ[n][set],rec=S.quiz[n+":"+set],need=Math.ceil(qs.length*.6);
+ if(QZ&&QZ.n===n){
+  if(QZ.i>=qs.length){const won=QZ.ok>=need,c=doneCount(n);
+   return `<h3 tabindex="-1">${won?"🏆 Boss besiegt!":"💥 Der Boss war noch zu stark"}</h3><p role="status"><span class="score">${QZ.ok} / ${qs.length}</span> richtige Antworten${QMSG?` · <b class="ok">${esc(QMSG)}</b>`:""}</p><p>${won?(ST.isl.includes(n)?`Das Abzeichen ${a.be} „${a.badge}“ gehört dir.`:`Schließe noch ${Math.max(0,2-c)} Station${2-c>1?"en":""} ab, dann bekommst du das Abzeichen ${a.be} „${a.badge}“.`):`Fast! Du brauchst ${need} richtige. Schau kurz in die Stationen und versuch es gleich nochmal.`}</p><p class="small muted">XP zählen nur für deinen besten Versuch.</p><button class="btn" type="button" data-act="qs" data-n="${n}">Nochmal versuchen</button>`}
+  const it=qs[QZ.i];
+  return `<p class="qcount">Frage ${QZ.i+1} von ${qs.length} · ${QZ.ok} richtig</p><h3 tabindex="-1">${it[0]}</h3><div class="opts">${QZ.ord.map(k=>{let cl="";if(QZ.ans!=null){if(k===0)cl="right";else if(k===QZ.ans)cl="wrong"}return `<button type="button" class="${cl}" data-act="qa" data-k="${k}"${QZ.ans!=null?" disabled":""}>${it[1][k]}${cl==="right"?" ✓":cl==="wrong"?" ✗":""}</button>`}).join("")}</div>${QZ.ans!=null?`<p class="expl" role="status"><b>${QZ.ans===0?"✓ Richtig!":"✗ Nicht ganz."}</b> ${it[2]}</p><div class="row"><button class="btn" type="button" data-act="qn">${QZ.i+1<qs.length?"Weiter":"Ergebnis ansehen"}</button></div>`:""}`}
+ return `<h3 tabindex="-1">Bist du bereit für den Boss?</h3><p>${qs.length} Fragen zu dieser Mission, mit sofortiger Rückmeldung. Mit ${need} richtigen Antworten hast du bestanden. Jede richtige Antwort bringt 10 XP.</p>${rec?`<p>Dein Rekord: <b>${esc(rec.best)} von ${esc(rec.total)}</b></p>`:""}<button class="btn" type="button" data-act="qs" data-n="${n}">${rec?"Nochmal versuchen":"Boss-Check starten"}</button>`}
+
+function kapHTML(n){
+ const a=AREAS[n-1],p=P(),qs=Q.filter(q=>q.a===n&&q.lv.includes(p)),others=Q.filter(q=>q.a===n&&!q.lv.includes(p)).length,d=qs.filter(q=>S.done[q.id]).length,got=ST.isl.includes(n),c=doneCount(n),b=bestQuiz(n);
+ const goal=got?`Du hast die Mission geschafft. Weitere Stationen bringen trotzdem XP.`:`Dafür brauchst du 2 abgeschlossene Stationen (${Math.min(c,2)}/2) und den bestandenen Boss-Check (${b.pass?"✓":"offen"}).`;
+ return `<div class="kh"><div class="kn">${n}</div><div class="kt"><div class="kk">Mission ${n} von 5 · ${qs.length} Stationen${got?`<span class="done">✓ geschafft</span>`:""}</div><h2>${a.name}</h2></div><div class="kemoji" aria-hidden="true">${a.em}</div></div>
+ <div class="kb">
+ <div class="bubble"><div class="be" aria-hidden="true">🎯</div><div><small>Ziel der Mission</small><p>${a.goal}</p></div></div>
+ <div class="forscher"><span class="lab">Hinweis</span><p>${P()==="f"?"Du bist unter 13? Nimm nur die KI, die deine Lehrkraft euch zeigt, zum Beispiel telli oder schulKI.":"Nutze nur KI-Tools, die deine Schule erlaubt, und achte auf ihre Altersgrenzen."}</p></div>
+ <p class="lwline">Dein Lernweg: <b>${PATHS[P()].stars} ${PATHS[P()].name}</b> · ${qs.length} Stationen in dieser Mission · <a href="#lernweg">ändern</a></p>
+ <h3 class="sec">Deine Stationen</h3>
+ <p class="small muted">${d} von ${qs.length} geschafft. Du wählst frei, welche Stationen du bearbeitest. Tippe eine Station an, um sie zu öffnen.</p>
+ <ol class="path">${qs.map((q,i)=>stationHTML(q,p,n,i)).join("")}</ol>
+ ${others?`<p class="small muted">Im Weg „${PATHS[p].name}“ siehst du hier ${qs.length} Stationen. ${others} weitere gibt es in anderen Lernwegen.</p>`:""}
+ <h3 class="sec">Boss-Check</h3>
+ <div class="boss" id="boss-${n}">${bossHTML(n)}</div>
+ <div class="mstat"><span class="bi${got?"":" off"}" aria-hidden="true">${a.be}</span><div><b>Abzeichen „${a.badge}“${got?" erhalten!":""}</b><span>${goal}</span></div></div>
+ ${n<5?`<div class="row" style="justify-content:flex-end;margin-top:16px"><a class="btn soft" href="#mission-${n+1}">Weiter zu Mission ${n+1} →</a></div>`:""}
+ </div>`}
+function renderKap(n){const el=$("#mission-"+n);el.innerHTML=kapHTML(n);Q.filter(q=>q.a===n&&q.lv.includes(P())&&!S.done[q.id]).forEach(q=>updClaim(q.id))}
+function renderBoss(n){const el=$("#boss-"+n);if(el)el.innerHTML=bossHTML(n)}
+
+/* ---------- Werkzeugkiste ---------- */
+function toolsHTML(){
+ return `<div class="kh"><div class="kn">🛠</div><div class="kt"><div class="kk">Alle Tools der Pinnwand</div><h2>Werkzeugkiste</h2></div></div>
+ <div class="kb">
+ <div class="legal"><span class="lab" style="background:#dd3ca7">Rechtliche Hinweise</span>
+ <p>Achte bei der Nutzung von KI-Tools darauf, dass die Datenschutzbedingungen eingehalten werden. Da sich KI-Angebote schnell verändern, kann die Pinnwand keine Prüfung einzelner Plattformen vornehmen und keine Empfehlung für datenschutzkonforme Tools geben.</p>
+ <p>Viele Tools haben Altersgrenzen. Einige sind erst ab 13 oder ab 18 erlaubt, unter 16 brauchst du oft die Zustimmung deiner Eltern. Unter 13 nimm nur die Schul-KI, die deine Lehrkraft euch zeigt.</p>
+ <p>Einige Bildgeneratoren können Inhalte erzeugen, die nicht jugendfrei sind. Nutze Schutzfunktionen. Beim Hochladen von Bildern oder Texten gelten Urheber- und Persönlichkeitsrechte.</p>
+ <p>Viele Tools sind kostenpflichtig oder nur eingeschränkt kostenlos. Oft brauchst du eine Registrierung mit E-Mail-Adresse. Die Angabe deiner E-Mail erfolgt eigenverantwortlich.</p></div>
+ <p class="small muted">Tippe auf ein Thema, um die passenden KI-Tools zu sehen.</p>
+ ${TOOLS.map(t=>`<details class="tgrp" style="--tc:${t.c};--tt:${t.c==="#93ceec"?NAVY:"#fff"}"><summary><h3>${t.n}</h3><span class="tn">${t.l.length} Tools</span></summary><div class="tl">${t.l.map(([n,u,d,age])=>`<a class="tool" href="${u}" target="_blank" rel="noopener"><b>${n}</b><span>${d}${age?` · <em>${age}</em>`:""}</span></a>`).join("")}</div></details>`).join("")}
+ <div class="forscher" style="margin:0"><span class="lab">Regeln</span><p>Die Regeln für den Einsatz von KI in der Schule findest du als PDF auf der Pinnwand im Bereich „Organisatorisches“. <a href="https://ogy.de/7fzd" target="_blank" rel="noopener">Zur Pinnwand ↗</a></p></div>
+ </div>`}
+
+/* ---------- Logbuch ---------- */
+function bookHTML(){
+ const entries=AREAS.map(a=>({a,list:Q.filter(q=>q.a===a.n&&S.done[q.id])})).filter(x=>x.list.length);
+ return `<div class="kh"><div class="kn">📓</div><div class="kt"><div class="kk">Tagebuch · Abzeichen · Speichern</div><h2>Dein Logbuch</h2></div></div>
+ <div class="kb">
+ <h3 class="sec" style="margin-top:4px">Lerntagebuch</h3>
+ <p class="small muted">Hier sammeln sich deine Abschluss-Sätze. Du kannst sie kopieren und abgeben. Schreib beim Abgeben deinen Namen dazu.</p>
+ ${entries.length?`${entries.map(x=>x.list.map(q=>{const d=S.done[q.id];return `<div class="entry" style="--c:${x.a.c}"><b>${q.t}</b><small>Mission ${x.a.n} · ${new Date(d.t).toLocaleDateString("de-DE")}${d.w?" · Weg „"+PATHS[d.w].name+"“":""}${d.p?" · zu zweit":""}</small><p>${esc(d.r)}${d.pr?`\n🤝 ${esc(d.pr)}`:""}</p></div>`}).join("")).join("")}<div class="row"><button class="btn" type="button" data-act="copydiary">Ganzes Tagebuch kopieren</button></div>`:`<p class="entry" style="--c:#cbd5e1">Noch leer. Schließe deine erste Station ab, dann steht hier dein erster Eintrag.</p>`}
+ <h3 class="sec">Abzeichen</h3>
+ <div class="badges">${BADGES.map(b=>{const g=ST.badges.includes(b[0]);return `<div class="bdg${g?" got":""}"><div class="bi" aria-hidden="true">${b[1]}</div><b>${b[2]}</b><span>${g?"✓ erhalten: ":"🔒 "}${b[3]}</span></div>`}).join("")}</div>
+ <h3 class="sec">Level und XP</h3>
+ <p class="small muted">Schnell-Stationen bringen 40 XP, normale 60 XP, große 90 XP. Zu zweit gibt es 20 XP extra, im Boss-Check 10 XP pro richtiger Antwort, für ein Missions-Abzeichen 50 XP.</p>
+ <table class="lvtab"><tbody>${LEVELS.map((l,i)=>`<tr class="${ST.lvl===i+1?"me":""}"><td>Level ${i+1} · ${l[1]}${i?`<br><span class="small muted">Dein Roboter bekommt ${LVNEW[i+1]}.</span>`:""}</td><td>ab ${l[0]} XP</td></tr>`).join("")}</tbody></table>
+ <h3 class="sec">Fortschritt sichern</h3>
+ <p>Dein Fortschritt wird nur in diesem Browser auf diesem Gerät gespeichert. Es gibt kein Konto und keinen Server. Wenn du das Gerät wechselst oder den Browserverlauf löschst, ist er weg. Kopiere deshalb ab und zu deinen Fortschritts-Code und heb ihn auf.</p>
+ <div class="row"><button class="btn" type="button" data-act="export">Fortschritts-Code kopieren</button></div>
+ <p style="margin:14px 0 4px"><label for="imp"><b>Code auf einem anderen Gerät einfügen</b></label></p><textarea id="imp" class="imp" rows="3" placeholder="Fortschritts-Code hier einfügen"></textarea>
+ <div class="row"><button class="btn ghost" type="button" data-act="import">Fortschritt laden</button><span id="impmsg" class="small" role="status"></span></div>
+ <p style="margin-top:14px"><b>Geteiltes Tablet?</b> Wenn nach dir jemand anderes das Gerät nutzt: Code kopieren, sicher aufheben, dann das Gerät freigeben. So sieht niemand deine Abschluss-Sätze.</p>
+ ${CONF==="handover"?`<div class="warn">Dein Code ist kopiert. Heb ihn jetzt sicher auf, zum Beispiel in einer Notiz. Danach wird alles auf diesem Gerät gelöscht.<div class="row"><button class="btn red" type="button" data-act="reset2">Code ist gesichert, Gerät freigeben</button><button class="btn ghost" type="button" data-act="noconf">Abbrechen</button></div></div>`:`<div class="row"><button class="btn soft" type="button" data-act="handover">Code kopieren und Gerät freigeben</button></div>`}
+ <h3 class="sec">Für Lehrkräfte</h3>
+ <p>Die App speichert nichts auf einem Server und braucht kein Konto. Es werden keine Namen abgefragt, die Schüler:innen benennen nur ihren Roboter. XP und Level sind Motivation, keine Leistungsbewertung. Bewerten lässt sich das Lerntagebuch. Bewusst gibt es keine öffentliche Rangliste. Den Partner-Bonus gibt es nur mit einer kurzen Partner-Rückmeldung.</p>
+ <p>Auf geteilten Geräten am Stundenende den Code sichern und das Gerät freigeben lassen. Startlinks: Hängen Sie an die Adresse <b>#start-f</b> (Erkunden, Klasse 5–7), <b>#start-b</b> (Tüfteln, Klasse 8–10) oder <b>#start-e</b> (Meistern, Klasse 11–13) an, dann startet die App im passenden Lernweg.</p>
+ <h3 class="sec">Neu anfangen</h3>
+ ${CONF==="reset"?`<div class="warn">Wirklich alles löschen? Alle Stationen, Abschluss-Sätze, Quiz-Ergebnisse und Abzeichen auf diesem Gerät gehen verloren.<div class="row"><button class="btn red" type="button" data-act="reset2">Ja, alles löschen</button><button class="btn ghost" type="button" data-act="noconf">Abbrechen</button></div></div>`:`<div class="row"><button class="btn ghost" type="button" data-act="reset">Fortschritt löschen</button></div>`}
+ </div>`}
+function renderBook(){$("#tagebuch").innerHTML=bookHTML()}
+
+/* ---------- Aufbau ---------- */
+function build(){
+ M.innerHTML=`<section class="bot" id="me" aria-label="Dein Roboter"></section>
+ <section class="lw" id="lernweg" aria-labelledby="lwt"><h2 id="lwt">Wähle deinen Weg</h2><p class="muted" style="margin:0">Je nach Lernweg schaltest du weniger oder mehr Stationen frei, von leichter bis knifflig. Wechseln geht jederzeit.</p>${segHTML("top")}</section>
+ <div id="savewarn"></div>
+ <section class="start" aria-labelledby="mtitle"><h2 id="mtitle">Deine Route</h2><p class="muted">Fünf Missionen, jede mit mehreren Stationen und einem Boss-Check. Du darfst bei jeder Mission einsteigen.</p><div id="grid"></div>
+ <div class="row" style="margin-top:4px"><a class="btn soft" href="#werkzeuge" style="--d:#1b6e98;--s:#e1eff7">🛠️ Werkzeugkiste</a><a class="btn soft" href="#tagebuch" style="--d:#134f6c;--s:#e2edf2">📓 Logbuch</a></div></section>
+ ${AREAS.map(a=>`<section class="kap" id="mission-${a.n}" style="${vars(a.c)}" aria-label="Mission ${a.n}: ${a.name}"></section>`).join("")}
+ <section class="kap" id="werkzeuge" style="${vars(TC)}" aria-label="Werkzeugkiste">${toolsHTML()}</section>
+ <section class="kap" id="tagebuch" style="${vars(BC)}" aria-label="Logbuch"></section>
+ <p class="foot">Inhalte: Pinnwand „KI-Kompetenzen im Unterricht: Impulse für die Praxis“ von Andreas Fischer, Ulrike Friese, Katrin Minner, Sandra Ricker und Claus Zirwes, entstanden im Arbeitskreis des VK:KIWA Thinktank (Leitung Dr. Melinda Veggian). <a href="https://ogy.de/7fzd" target="_blank" rel="noopener">Zur Pinnwand</a></p>`;
+ renderAll()}
+function renderAll(){renderHero();renderDots();renderGrid();document.querySelectorAll('[data-seg="top"]').forEach(s=>s.outerHTML=segHTML("top"));AREAS.forEach(a=>renderKap(a.n));renderBook();warnSave()}
+function warnSave(){const w=$("#savewarn");if(w)w.innerHTML=canSave?"":`<p class="warn">Achtung: Dein Browser erlaubt hier kein Speichern, zum Beispiel im privaten Modus. Dein Fortschritt geht beim Schließen verloren. Sichere ihn im Logbuch mit dem Fortschritts-Code.</p>`}
+
+/* ---------- Position halten ---------- */
+function keep(sel,fn){const el=document.querySelector(sel),y=el?el.getBoundingClientRect().top:null;fn();const e2=document.querySelector(sel);if(e2&&y!=null){const dy=e2.getBoundingClientRect().top-y;if(Math.abs(dy)>1)window.scrollBy({top:dy,behavior:"instant"})}}
+const focusNoScroll=sel=>{const el=document.querySelector(sel);if(el)el.focus({preventScroll:true})};
+let obs;
+function markDot(){const on=window.__on;document.querySelectorAll("#dots a").forEach(a=>a.classList.toggle("on",a.dataset.dot===on))}
+function observe(){if(!("IntersectionObserver" in window))return;obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){window.__on=e.target.id;markDot()}})},{rootMargin:"-45% 0px -50% 0px"});document.querySelectorAll(".kap").forEach(k=>obs.observe(k))}
+
+/* ---------- Speichern und Rückmeldung ---------- */
+function commit(){
+ const before=ST;save();ST=calc();
+ const msgs=[],dx=ST.xp-before.xp;
+ if(dx)msgs.push(`${dx>0?"+":""}${dx} XP`);
+ if(ST.lvl>before.lvl)msgs.push(`Level ${ST.lvl}! ${S.name?S.name:"Dein Roboter"} hat jetzt ${LVNEW[ST.lvl]}`);
+ if(ST.lvl<before.lvl)msgs.push(`zurück auf Level ${ST.lvl}`);
+ ST.badges.filter(b=>!before.badges.includes(b)).forEach(id=>{const b=BADGES.find(x=>x[0]===id);msgs.push(`Neues Abzeichen: ${b[1]} ${b[2]}`)});
+ before.badges.filter(b=>!ST.badges.includes(b)).forEach(id=>{const b=BADGES.find(x=>x[0]===id);msgs.push(`Abzeichen ${b[2]} vorerst weg`)});
+ renderHero();renderDots();renderGrid();renderBook();
+ const m=msgs.join(" · ");if(m)$("#live").textContent=m;return m}
+
+async function copyText(t,btn){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+ if(!ok){const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{ok=document.execCommand("copy")}catch(e){}ta.remove()}
+ if(btn){const o=btn.textContent;btn.textContent=ok?"✓ Kopiert":"Kopieren ging nicht";setTimeout(()=>{btn.textContent=o},1800)}
+ $("#live").textContent=ok?"Kopiert":"Kopieren ging nicht";
+ if(!ok&&btn){const ta=document.createElement("textarea");ta.className="imp";ta.rows=5;ta.readOnly=true;ta.value=t;ta.style.marginTop="8px";btn.closest(".row,.prompt,.boss,.kb").appendChild(ta);ta.select()}
+ return ok}
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/\s+/g,"")))));
+function shuffle(n){const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(n>1&&a.every((v,i)=>v===i))[a[0],a[1]]=[a[1],a[0]];return a}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener("click",e=>{
+ const o=e.target.closest("[data-open]");if(o){e.preventDefault();const id=o.dataset.open,q=QI[id];OPEN.add(id);renderKap(q.a);const el=document.querySelector(`[data-q="${id}"]`);if(el){el.scrollIntoView({block:"start"});el.querySelector("summary").focus({preventScroll:true})}return}
+ const b=e.target.closest("[data-act]");if(!b)return;
+ const act=b.dataset.act,id=b.dataset.id;
+ if(e.detail>1&&/^(qs|qa|qn|mm|alg|done|undo)$/.test(act))return;
+ if(act==="path"){const seg=b.closest("[data-seg]").dataset.seg,old=SET();S.path=b.dataset.p;if(QZ&&old!==SET())QZ=null;save();ST=calc();keep(`[data-seg="${seg}"]`,renderAll);focusNoScroll(`[data-seg="${seg}"] [data-p="${S.path}"]`);$("#live").textContent=`Lernweg ${PATHS[S.path].name} gewählt`}
+ else if(act==="name"){S.name=b.dataset.n;const i=$("#rname");if(i)i.value=S.name;save();renderHero();$("#live").textContent=`Dein Roboter heißt jetzt ${S.name}`}
+ else if(act==="copy"){const el=document.getElementById(b.dataset.src);if(el)copyText(el.textContent,b)}
+ else if(act==="done"){const q=QI[id];if(!q)return;const r=(S.draft[id]||"").trim(),pc=!!S.dp[id];if(words(r)<MINW()||(pc&&words(S.dpr[id])<3))return;S.done[id]={t:Date.now(),r,p:pc,pr:pc?(S.dpr[id]||"").trim():"",x:xpFor(q,P()),w:P()};delete S.draft[id];delete S.dp[id];delete S.dpr[id];OPEN.add(id);LAST[id]=commit();keep(`[data-q="${id}"]`,()=>renderKap(q.a));focusNoScroll(`[data-q="${id}"] .gain, [data-q="${id}"] [data-act=undo]`)}
+ else if(act==="undo"){const q=QI[id],d=S.done[id];if(d){S.draft[id]=d.r;if(d.p){S.dp[id]=true;S.dpr[id]=d.pr||""}}delete S.done[id];delete LAST[id];commit();keep(`[data-q="${id}"]`,()=>renderKap(q.a));focusNoScroll("#r-"+id)}
+ else if(act==="mm"){S.mm[b.dataset.i]=b.dataset.v;OPEN.add("q13");commit();keep('[data-q="q13"]',()=>renderKap(1));focusNoScroll(`[data-q=q13] .mmi:nth-child(${b.dataset.i}) .mmr`)}
+ else if(act==="mmr"){S.mm={};commit();keep('[data-q="q13"]',()=>renderKap(1));focusNoScroll("[data-q=q13] .mmb button")}
+ else if(act==="alg"){ALGPICK.push(+b.dataset.k);OPEN.add("q12");if(ALGPICK.length===ALG.length&&ALGPICK.every((v,i)=>v===i)){S.mg.alg=true;ALGPICK=[];commit()}keep('[data-q="q12"]',()=>renderKap(1));focusNoScroll("[data-q=q12] .algb button, [data-q=q12] [data-act=algr], [data-q=q12] .algs")}
+ else if(act==="algr"){ALGPICK=[];ALGORD=shuffle(ALG.length);keep('[data-q="q12"]',()=>renderKap(1));focusNoScroll("[data-q=q12] .algb button")}
+ else if(act==="qs"){const n=+b.dataset.n,set=SET(),qs=QUIZ[n][set];QZ={n,set,i:0,ok:0,ans:null,ord:shuffle(qs[0][1].length)};QMSG="";keep("#boss-"+n,()=>renderBoss(n));focusNoScroll(`#boss-${n} h3`)}
+ else if(act==="qa"){if(!QZ||QZ.ans!=null)return;QZ.ans=+b.dataset.k;if(QZ.ans===0)QZ.ok++;keep("#boss-"+QZ.n,()=>renderBoss(QZ.n));focusNoScroll(`#boss-${QZ.n} [data-act=qn]`)}
+ else if(act==="qn"){if(!QZ)return;const n=QZ.n,qs=QUIZ[n][QZ.set];QZ.i++;QZ.ans=null;if(QZ.i>=qs.length){const k=n+":"+QZ.set,r=S.quiz[k];if(!r||QZ.ok>r.best)S.quiz[k]={best:QZ.ok,total:qs.length};QMSG=commit();keep("#boss-"+n,()=>renderKap(n))}else{QZ.ord=shuffle(qs[QZ.i][1].length);keep("#boss-"+n,()=>renderBoss(n))}focusNoScroll(`#boss-${n} h3`)}
+ else if(act==="copydiary")copyText(diaryText(),b);
+ else if(act==="export")copyText(enc(S),b);
+ else if(act==="handover"){copyText(enc(S),b).then(ok=>{if(ok){CONF="handover";keep("#tagebuch .warn, [data-act=handover]",renderBook);focusNoScroll("#tagebuch .warn button")}})}
+ else if(act==="reset"){CONF="reset";keep("[data-act=reset]",renderBook);focusNoScroll("#tagebuch .warn button")}
+ else if(act==="noconf"){CONF="";renderBook()}
+ else if(act==="import"){const v=$("#imp").value,msg=$("#impmsg");try{const raw=dec(v);if(!raw||typeof raw!=="object"||typeof raw.done!=="object")throw 0;S=sane(raw);QZ=null;save();ST=calc();renderAll();const m2=$("#impmsg");if(m2)m2.textContent="✓ Fortschritt geladen!"}catch(err){if(msg)msg.textContent="Dieser Code funktioniert leider nicht."}}
+ else if(act==="reset2"){S=blank();QZ=null;OPEN.clear();ALGPICK=[];CONF="";Object.keys(LAST).forEach(k=>delete LAST[k]);save();ST=calc();renderAll();location.hash="";window.scrollTo({top:0});$("#live").textContent="Alles gelöscht. Das Gerät ist frei."}
+});
+document.addEventListener("input",e=>{
+ const t=e.target;
+ if(t.id==="rname"){S.name=t.value.slice(0,16);saveSoon()}
+ else if(t.classList.contains("refl")){S.draft[t.dataset.id]=t.value;saveSoon();updClaim(t.dataset.id)}
+ else if(t.classList.contains("prt")){S.dpr[t.dataset.id]=t.value;saveSoon();updClaim(t.dataset.id)}
+ else if(t.dataset.b){const id=t.dataset.id;(S.bld[id]=S.bld[id]||{})[t.dataset.b]=t.value;saveSoon();const o=$("#bo-"+id);if(o)o.textContent=bldOut(id)}});
+document.addEventListener("change",e=>{const t=e.target;if(t.classList.contains("pchk")){const id=t.dataset.id;if(t.checked)S.dp[id]=true;else delete S.dp[id];save();updClaim(id)}});
+document.addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.q")){if(d.open)OPEN.add(d.dataset.q);else OPEN.delete(d.dataset.q)}},true);
+
+function diaryText(){let t=`Level Up: KI · Lerntagebuch${S.name?" (Roboter "+S.name+")":""} · aktueller Lernweg ${PATHS[P()].name} · Level ${ST.lvl} (${ST.xp} XP)\nName: ____________\n`;AREAS.forEach(a=>{const l=Q.filter(q=>q.a===a.n&&S.done[q.id]);if(!l.length)return;t+=`\nMission ${a.n}: ${a.name}\n`;l.forEach(q=>{const d=S.done[q.id];t+=`- ${q.t.replace(/^\S+\s/,"")} (${new Date(d.t).toLocaleDateString("de-DE")}${d.w?", Weg „"+PATHS[d.w].name+"“":""}${d.p?", zu zweit":""}): ${d.r}${d.pr?` | Partner:in: ${d.pr}`:""}\n`})});return t}
+
+/* ---------- Start ---------- */
+{const m=location.hash.match(/^#start-([fbe])$/);if(m){S.path=m[1];save();ST=calc();history.replaceState(null,"",location.pathname+location.search+"#lernweg")}}
+build();observe();
+
+}
+</script>
+</body>
+</html>

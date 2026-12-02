@@ -790,7 +790,7 @@ function toolsHTML(){
  <p>Viele Tools sind kostenpflichtig oder nur eingeschränkt kostenlos. Oft brauchst du eine Registrierung mit E-Mail-Adresse. Die Angabe deiner E-Mail erfolgt eigenverantwortlich.</p></div>
  <p class="small muted">Tippe auf ein Thema, um die passenden KI-Tools zu sehen.</p>
  ${TOOLS.map(t=>`<details class="tgrp" style="--tc:${t.c};--tt:${t.c==="#93ceec"?NAVY:"#fff"}"><summary><h3>${t.n}</h3><span class="tn">${t.l.length} Tools</span></summary><div class="tl">${t.l.map(([n,u,d,age])=>`<a class="tool" href="${u}" target="_blank" rel="noopener"><b>${n}</b><span>${d}${age?` · <em>${age}</em>`:""}</span></a>`).join("")}</div></details>`).join("")}
- <div class="forscher" style="margin:0"><span class="lab">Regeln</span><p>Die Regeln für den Einsatz von KI in der Schule findest du als PDF auf der Pinnwand im Bereich „Organisatorisches“. <a href="https://ogy.de/7fzd" target="_blank" rel="noopener">Zur Pinnwand ↗</a></p></div>
+ <div class="forscher" style="margin:0"><span class="lab">Regeln</span><p>Die Regeln für den Einsatz von KI in der Schule findest du als PDF auf der Pinnwand im Bereich „Organisatorisches“. <a href="https://www.taskcards.de/#/board/333906e3-30a1-4ebd-91a2-3e1847848f72?token=ae585604-8910-47f2-8f70-9d6b3adf5230" target="_blank" rel="noopener">Zur Pinnwand ↗</a></p></div>
  </div>`}
 
 /* ---------- Logbuch ---------- */
@@ -830,7 +830,7 @@ function build(){
  ${AREAS.map(a=>`<section class="kap" id="mission-${a.n}" style="${vars(a.c)}" aria-label="Mission ${a.n}: ${a.name}"></section>`).join("")}
  <section class="kap" id="werkzeuge" style="${vars(TC)}" aria-label="Werkzeugkiste">${toolsHTML()}</section>
  <section class="kap" id="tagebuch" style="${vars(BC)}" aria-label="Logbuch"></section>
- <p class="foot">Inhalte: Pinnwand „KI-Kompetenzen im Unterricht: Impulse für die Praxis“ von Andreas Fischer, Ulrike Friese, Katrin Minner, Sandra Ricker und Claus Zirwes, entstanden im Arbeitskreis des VK:KIWA Thinktank (Leitung Dr. Melinda Veggian). <a href="https://ogy.de/7fzd" target="_blank" rel="noopener">Zur Pinnwand</a></p>`;
+ <p class="foot">Inhalte: Pinnwand „KI-Kompetenzen im Unterricht: Impulse für die Praxis“ von Andreas Fischer, Ulrike Friese, Katrin Minner, Sandra Ricker und Claus Zirwes, entstanden im Arbeitskreis des VK:KIWA Thinktank (Leitung Dr. Melinda Veggian). <a href="https://www.taskcards.de/#/board/333906e3-30a1-4ebd-91a2-3e1847848f72?token=ae585604-8910-47f2-8f70-9d6b3adf5230" target="_blank" rel="noopener">Zur Pinnwand</a></p>`;
  renderAll()}
 function renderAll(){renderHero();renderDots();renderGrid();document.querySelectorAll('[data-seg="top"]').forEach(s=>s.outerHTML=segHTML("top"));AREAS.forEach(a=>renderKap(a.n));renderBook();warnSave()}
 function warnSave(){const w=$("#savewarn");if(w)w.innerHTML=canSave?"":`<p class="warn">Achtung: Dein Browser erlaubt hier kein Speichern, zum Beispiel im privaten Modus. Dein Fortschritt geht beim Schließen verloren. Sichere ihn im Logbuch mit dem Fortschritts-Code.</p>`}

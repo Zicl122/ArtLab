@@ -47,10 +47,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .hero h1 span{color:var(--yel)}
 .hero .lead{font-size:19px;max-width:30em;opacity:.96}
 .hlinks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
-.hlinks a{display:block;text-decoration:none;color:#fff;font:800 16px/1.25 var(--round);padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .15s}
-.hlinks a:hover{background:rgba(255,255,255,.24)}
-.hlinks small{display:block;font:500 13px/1.3 var(--font);opacity:.85;margin-top:3px}
-.hsave{font-size:14px;color:#b8bec8;margin:10px 0 0}
+.hlinks a{display:block;text-decoration:none;color:var(--navy);font:800 16px/1.25 var(--round);padding:12px 14px;border-radius:16px;background:#eef5fa;border:2px solid #d7e6f0;transition:background .15s}
+.hlinks a:hover{background:#e1eff7}
+.hlinks small{display:block;font:500 13px/1.3 var(--font);color:var(--muted);margin-top:3px}
+.hsave{font-size:16px;color:var(--muted);margin:18px 0 10px}
 @media(max-width:520px){.hlinks{grid-template-columns:1fr}.hlinks a{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.hlinks small{margin:0}}
 .hstat{margin-top:18px;max-width:380px;font:700 15px var(--font)}
 .hstat i{display:block;height:10px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}
@@ -824,11 +824,9 @@ function renderBook(){$("#tagebuch").innerHTML=bookHTML()}
 /* ---------- Aufbau ---------- */
 function build(){
  M.innerHTML=`<section class="bot" id="me" aria-label="Dein Roboter"></section>
- <section class="lw" id="lernweg" aria-labelledby="lwt"><h2 id="lwt">Wähle deinen Weg</h2><p class="muted" style="margin:0">Je nach Lernweg schaltest du weniger oder mehr Stationen frei, von leichter bis knifflig. Wechseln geht jederzeit.</p>${segHTML("top")}</section>
+ <section class="lw" id="lernweg" aria-labelledby="lwt"><h2 id="lwt">Wähle deinen Weg</h2><p class="muted" style="margin:0">Je nach Lernweg schaltest du weniger oder mehr Stationen frei, von leichter bis knifflig. Wechseln geht jederzeit.</p>${segHTML("top")}<p class="hsave">Dazu gibt es drei Helfer. In der Werkzeugkiste findest du alle KI-Tools, im Logbuch deine Reflexionen und Abzeichen. Dein Spielstand bleibt automatisch in diesem Browser, mit „Speichern“ nimmst du ihn auf ein anderes Gerät mit.</p><nav class="hlinks" aria-label="Wichtige Bereiche"><a href="#werkzeuge"><span aria-hidden="true">🛠️</span> Werkzeugkiste<small>alle KI-Tools</small></a><a href="#tagebuch"><span aria-hidden="true">📓</span> Logbuch<small>Reflexionen und Abzeichen</small></a><a href="#sichern"><span aria-hidden="true">💾</span> Speichern<small>Code fürs andere Gerät</small></a></nav></section>
  <div id="savewarn"></div>
- <section class="start" aria-labelledby="mtitle"><h2 id="mtitle">Deine Route</h2><p class="muted">Fünf Missionen, jede mit mehreren Stationen und einem Boss-Check. Du darfst bei jeder Mission einsteigen.</p><div id="grid"></div>
- <nav class="hlinks" aria-label="Wichtige Bereiche"><a href="#werkzeuge"><span aria-hidden="true">🛠️</span> Werkzeugkiste<small>alle KI-Tools</small></a><a href="#tagebuch"><span aria-hidden="true">📓</span> Logbuch<small>Reflexionen und Abzeichen</small></a><a href="#sichern"><span aria-hidden="true">💾</span> Speichern<small>Code fürs andere Gerät</small></a></nav>
- <p class="hsave">Dein Spielstand wird automatisch in diesem Browser gespeichert.</p></section>
+ <section class="start" aria-labelledby="mtitle"><h2 id="mtitle">Deine Route</h2><p class="muted">Fünf Missionen, jede mit mehreren Stationen und einem Boss-Check. Du darfst bei jeder Mission einsteigen.</p><div id="grid"></div></section>
  ${AREAS.map(a=>`<section class="kap" id="mission-${a.n}" style="${vars(a.c)}" aria-label="Mission ${a.n}: ${a.name}"></section>`).join("")}
  <section class="kap" id="werkzeuge" style="${vars(TC)}" aria-label="Werkzeugkiste">${toolsHTML()}</section>
  <section class="kap" id="tagebuch" style="${vars(BC)}" aria-label="Logbuch"></section>

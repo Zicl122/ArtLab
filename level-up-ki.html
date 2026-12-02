@@ -77,7 +77,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .parts{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .parts li{background:#f3f6fa;border-radius:12px;padding:5px 2px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.15}
 .parts li span{display:block;font-size:20px;margin-bottom:1px}
-@media(max-width:560px){.parts{grid-template-columns:repeat(3,minmax(0,1fr))}.parts li{font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 4px}.parts li span{font-size:17px;margin:0}}
+.parts li span{position:relative}.parts li span em{position:absolute;font-style:normal;font-size:12px;line-height:1;left:50%;bottom:-2px;margin-left:5px;background:#fff;border-radius:50%;padding:2px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+@media(max-width:560px){.parts{grid-template-columns:repeat(3,minmax(0,1fr))}.parts li{font-size:13px;padding:7px 4px 6px}.parts li span{font-size:19px;margin-bottom:2px}}
 .parts li.on{background:#fff8dc;color:var(--ink);box-shadow:inset 0 0 0 2px var(--yel)}
 .parts li.next{box-shadow:inset 0 0 0 2px #4fa1a6;color:var(--ink)}
 .parts small{display:block;font-weight:600;font-size:12px}
@@ -649,16 +650,21 @@ function robot(l,id,label){
  <defs><radialGradient id="${g}a"><stop offset="0" stop-color="#ffd95e" stop-opacity=".7"/><stop offset="1" stop-color="#ffd95e" stop-opacity="0"/></radialGradient></defs>
  ${l>=7?`<circle cx="60" cy="66" r="60" fill="url(#${g}a)"/><circle cx="60" cy="66" r="54" fill="none" stroke="#d95c8a" stroke-width="2" stroke-dasharray="4 6"/><circle cx="60" cy="66" r="48" fill="none" stroke="#4fa1a6" stroke-width="2" stroke-dasharray="2 5"/>`:""}
  ${l>=5?`<path d="M44 112 L50 128 L56 112Z M64 112 L70 128 L76 112Z" fill="#f4c430"/><path d="M47 112 L50 122 L53 112Z M67 112 L70 122 L73 112Z" fill="#d95c8a"/>`:""}
- ${l>=2?`<line x1="60" y1="18" x2="60" y2="6" stroke="#cfd8dc" stroke-width="3"/>${l>=6?`<path d="M60 -2 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#ffd95e" stroke="#b8860b" stroke-width="1"/>`:`<circle cx="60" cy="6" r="5" fill="#f4c430"/>`}`:""}
+ ${l>=2?`<g transform="rotate(${l>=7?0:-6} 60 64)"><line x1="60" y1="18" x2="60" y2="6" stroke="#cfd8dc" stroke-width="3"/>${l>=6?`<path d="M60 -2 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#ffd95e" stroke="#b8860b" stroke-width="1"/>`:`<circle cx="60" cy="6" r="5" fill="#f4c430"/>`}</g>`:""}
+ ${l<2?`<g transform="rotate(-6 60 64)"><line x1="60" y1="18" x2="60" y2="6" stroke="#9fb6bd" stroke-width="2" stroke-dasharray="3 3"/><circle cx="60" cy="5" r="5" fill="none" stroke="#9fb6bd" stroke-width="1.5" stroke-dasharray="2 2.5"/></g>`:""}
+ ${l<3?`<rect x="16" y="72" width="14" height="30" rx="7" fill="none" stroke="#9fb6bd" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="90" y="72" width="14" height="30" rx="7" fill="none" stroke="#9fb6bd" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="30" cy="76" r="3" fill="#cfd8dc" stroke="#7d9aa1"/><circle cx="90" cy="76" r="3" fill="#cfd8dc" stroke="#7d9aa1"/><path d="M90 80 q8 6 3 14 q-3 5 2 9" stroke="#f4c430" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M90 82 q5 9 -1 15" stroke="#d95c8a" stroke-width="2" fill="none" stroke-linecap="round"/>`:""}
  ${l>=3?`<rect x="16" y="72" width="14" height="30" rx="7" fill="#3b8b90"/><g class="arm-wave"><rect x="90" y="52" width="14" height="30" rx="7" fill="#3b8b90" transform="rotate(-30 97 74)"/></g>`:""}
  <rect x="30" y="66" width="60" height="46" rx="14" fill="#4fa1a6" stroke="#2f7377" stroke-width="2"/>
  <rect x="40" y="76" width="40" height="24" rx="8" fill="#e8f4f4"/>
+ ${l<4?`<circle cx="35" cy="71" r="1.8" fill="#2f7377"/><circle cx="85" cy="71" r="1.8" fill="#2f7377"/><circle cx="35" cy="107" r="1.8" fill="#2f7377"/><circle cx="85" cy="107" r="1.8" fill="#2f7377"/>`:""}
  ${l>=4?`<path d="M60 96 c-10 -7 -12 -14 -6 -16 c3 -1 5 1 6 3 c1 -2 3 -4 6 -3 c6 2 4 9 -6 16z" fill="#d95c8a"/>`:`<circle cx="50" cy="88" r="3" fill="#134f6c"/><circle cx="60" cy="88" r="3" fill="#f4c430"/><circle cx="70" cy="88" r="3" fill="#d95c8a"/>`}
+ <g transform="rotate(${l>=7?0:-6} 60 64)">
  <rect x="22" y="18" width="76" height="50" rx="18" fill="#e8f4f4" stroke="#9fb6bd" stroke-width="2"/>
  <rect x="30" y="26" width="60" height="34" rx="11" fill="#134f6c"/>
  <circle cx="47" cy="41" r="${l>=3?6:5}" fill="${l>=3?"#8ff7ff":"#cdeff2"}"/><circle cx="73" cy="41" r="${l>=3?6:5}" fill="${l>=3?"#8ff7ff":"#cdeff2"}"/>
  <path d="M50 51 q10 7 20 0" stroke="#cdeff2" stroke-width="3" fill="none" stroke-linecap="round"/>
- ${l>=4?`<circle cx="38" cy="52" r="3" fill="#d95c8a" opacity=".8"/><circle cx="82" cy="52" r="3" fill="#d95c8a" opacity=".8"/>`:""}
+ ${l>=4?`<circle cx="38" cy="52" r="3" fill="#d95c8a" opacity=".8"/><circle cx="82" cy="52" r="3" fill="#d95c8a" opacity=".8"/>`:`<circle cx="27" cy="24" r="1.8" fill="#9fb6bd"/><circle cx="93" cy="62" r="1.8" fill="#9fb6bd"/>`}
+ </g>
  <rect x="38" y="110" width="14" height="8" rx="3" fill="#2f7377"/><rect x="68" y="110" width="14" height="8" rx="3" fill="#2f7377"/>
  </svg>`}
 
@@ -681,11 +687,11 @@ function renderHero(){
  $("#hstat").innerHTML=`${ST.isl.length} von 5 Missionen geschafft<i><b style="width:${ST.isl.length*20}%"></b></i>`;
  const cur=LEVELS[ST.lvl-1],nx=LEVELS[ST.lvl],pct=nx?Math.round((ST.xp-cur[0])/(nx[0]-cur[0])*100):100,g=nextGoal();
  const PARTS=[[2,"📡","Antenne"],[3,"👋","Winke-Arme"],[4,"❤️","Herz"],[5,"🔥","Düsen"],[6,"⭐","Gold-Stern"],[7,"🌈","Leucht-Schein"]];
- if(!$("#rname"))$("#me").innerHTML=`<div class="botpic"><div id="mebot"></div><span class="bl" id="botlbl"></span></div><div class="bhead"><span class="tag">Dein Ziel</span><h2>Baue einen KI-Roboter und löse alle Missionen</h2></div><div class="bbody"><p class="botgoal">Rüste deinen Roboter komplett aus! Mit XP aus Stationen, Boss-Checks und Abzeichen steigst du ein Level auf, und jedes Level baut ein neues Teil an.</p><label for="rname">Name</label><div class="namerow"><input id="rname" maxlength="16" value="${esc(S.name)}" placeholder="Name …" autocomplete="off"><span class="sugg" aria-label="Vorschläge">${["Pixel","Nova","Byte"].map(n=>`<button type="button" data-act="name" data-n="${n}">${n}</button>`).join("")}</span></div><div id="melv"></div></div>`;
+ if(!$("#rname"))$("#me").innerHTML=`<div class="botpic"><div id="mebot"></div><span class="bl" id="botlbl"></span></div><div class="bhead"><span class="tag">Dein Ziel</span><h2>Baue deinen KI-Roboter und löse alle Missionen</h2></div><div class="bbody"><p class="botgoal">Rüste deinen Roboter komplett aus! Mit XP aus Stationen, Boss-Checks und Abzeichen steigst du ein Level auf, und jedes Level baut ein neues Teil an.</p><label for="rname">Name</label><div class="namerow"><input id="rname" maxlength="16" value="${esc(S.name)}" placeholder="Name …" autocomplete="off"><span class="sugg" aria-label="Vorschläge">${["Pixel","Nova","Byte"].map(n=>`<button type="button" data-act="name" data-n="${n}">${n}</button>`).join("")}</span></div><div id="melv"></div></div>`;
  $("#mebot").innerHTML=robot(ST.lvl,"p");
  const got=PARTS.filter(x=>ST.lvl>=x[0]).length,np=PARTS.find(x=>ST.lvl<x[0]);
  $("#botlbl").textContent=`${got} von 6 Teilen`;
- $("#melv").innerHTML=`<div class="lv">Level <b>${ST.lvl} · ${cur[1]}</b> · ${ST.xp} XP</div><div class="xp" role="progressbar" aria-label="Fortschritt zum nächsten Teil" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><div class="nextp">${np?`Nächstes Teil: ${np[1]} ${np[2]} · noch ${nx[0]-ST.xp} XP`:"Dein Roboter ist komplett ausgerüstet! 🎉"}</div><ul class="parts">${PARTS.map(([l,e,n])=>`<li class="${ST.lvl>=l?"on":np&&np[0]===l?"next":""}" title="${ST.lvl>=l?"eingebaut":"ab Level "+l}"><span aria-hidden="true">${ST.lvl>=l?e:"🔒"}</span>${n}</li>`).join("")}</ul>`}
+ $("#melv").innerHTML=`<div class="lv">Level <b>${ST.lvl} · ${cur[1]}</b> · ${ST.xp} XP</div><div class="xp" role="progressbar" aria-label="Fortschritt zum nächsten Teil" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><div class="nextp">${np?`Nächstes Teil: ${np[1]} ${np[2]} · noch ${nx[0]-ST.xp} XP`:"Dein Roboter ist komplett ausgerüstet! 🎉"}</div><ul class="parts">${PARTS.map(([l,e,n])=>`<li class="${ST.lvl>=l?"on":np&&np[0]===l?"next":""}" title="${ST.lvl>=l?"eingebaut":"ab Level "+l}"><span aria-hidden="true">${ST.lvl>=l?e:`🔒<em>${e}</em>`}</span>${n}</li>`).join("")}</ul>`}
 function renderDots(){
  $("#dots").innerHTML=AREAS.map(a=>{const d=ST.isl.includes(a.n);return `<a href="#mission-${a.n}" style="--c:${a.c};color:${a.c==="#f4c430"?NAVY:"#fff"}" class="${d?"done":""}" data-dot="mission-${a.n}" aria-label="Mission ${a.n}: ${a.name}${d?", geschafft":""}">${d?"✓":a.n}</a>`}).join("")+`<a href="#werkzeuge" style="--c:${dark(TC,.2)}" data-dot="werkzeuge" aria-label="Werkzeugkiste">🛠</a><a href="#tagebuch" style="--c:${BC}" data-dot="tagebuch" aria-label="Logbuch">📓</a>`;
  markDot()}

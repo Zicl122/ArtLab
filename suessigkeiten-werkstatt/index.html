@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Süßigkeiten-Werkstatt</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="chip back" href="../index.html" aria-label="Zurück zur Übersicht aller Projekte">← Übersicht</a>
+  <div class="brand">🍭 Süßigkeiten-Werkstatt</div>
+  <button id="whoBtn" class="chip">Anmelden</button>
+  <button id="teacherBtn" class="chip">🔒 Lehrkraft</button>
+</header>
+<nav id="tabs"></nav>
+<div id="notice" hidden></div>
+<main id="main"></main>
+<div id="toast" role="status"></div>
+<script src="content.js"></script>
+<script src="render3d.js"></script>
+<script src="app.js"></script>
+<script src="studio.js"></script>
+<script src="teacher.js"></script>
+<script>App.start();</script>
+</body>
+</html>

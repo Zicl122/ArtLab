@@ -21,7 +21,7 @@ const App = (() => {
     tab: load("tab", 1), open: null, online: true, classes: load("classes", []),
     content: merge(load("content", null)), me: cleanMe(load("me", { classId: "", name: "" })),
     group: load("group", { candy: "", answers: {}, code: "" }), checks: load("checks", {}),
-    token: load("token", ""), editing: false
+    token: load("token", ""), editing: false, demo: false
   };
   function cleanMe(m) { return { classId: m.classId || "", name: /^\d{1,2}$/.test(m.name) ? m.name : "" }; }
   function merge(c) {
@@ -39,12 +39,25 @@ const App = (() => {
     return out;
   }
 
+  // Ohne Server (GitHub Pages, Vorschau) läuft alles im Demo-Modus nur auf diesem Gerät
+  const onNetlify = /netlify\.app$/.test(location.hostname);
   async function api(action, data = {}) {
+    if (S.demo) {
+      try { return await Demo.api(action, data); }
+      catch (e) {
+        if (e.status === 401 && data.token) { S.token = ""; save("token", ""); S.editing = false; render(); }
+        throw e;
+      }
+    }
     let res, out;
     try {
       res = await fetch("/api", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+      if (!onNetlify && (res.status === 404 || res.status === 405 || !(res.headers.get("content-type") || "").includes("json"))) throw new Error("kein Server");
       out = await res.json();
-    } catch { throw new Error("Keine Verbindung zum Online-Speicher."); }
+    } catch (e) {
+      if (!onNetlify && action === "state") { S.demo = true; return api(action, data); }
+      throw new Error("Keine Verbindung zum Online-Speicher.");
+    }
     if (!res.ok) {
       if (res.status === 401 && data.token) { S.token = ""; save("token", ""); S.editing = false; render(); }
       throw new Error(out.error || "Das hat nicht geklappt.");
@@ -170,8 +183,10 @@ const App = (() => {
       ...(S.token ? [h("button", { class: S.editing ? "on" : "teal", onclick: () => { S.editing = true; render(); } }, "🧑‍🏫 Verwalten")] : []));
     $("#whoBtn").textContent = S.me.name ? `🙂 Nr. ${S.me.name}${className(S.me.classId) ? " · " + className(S.me.classId) : ""}` : "🙂 Anmelden";
     $("#teacherBtn").textContent = S.token ? "🔓 Abmelden" : "🔒 Lehrkraft";
-    $("#notice").hidden = S.online;
-    $("#notice").textContent = "Kein Online-Speicher erreichbar. Du kannst weiterarbeiten, aber noch nichts abschicken.";
+    $("#notice").hidden = S.online && !S.demo;
+    $("#notice").textContent = S.demo
+      ? "Demo-Modus: Alles wird nur auf diesem Gerät gespeichert. Code für den Lehrkraft-Bereich: " + Demo.CODE
+      : "Kein Online-Speicher erreichbar. Du kannst weiterarbeiten, aber noch nichts abschicken.";
     const main = $("#main"); main.replaceChildren();
     const put = (v) => main.append(...[v].flat());
     if (S.editing && S.token) put(Teacher.view());

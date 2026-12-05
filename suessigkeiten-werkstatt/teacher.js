@@ -13,7 +13,7 @@ const Teacher = (() => {
       } catch (e) { toast(e.message); input.value = ""; }
     };
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
-    const o = overlay(h("h2", {}, "🔒 Nur für die Lehrkraft"), h("label", {}, "Code"), input,
+    const o = overlay(h("h2", {}, "🔒 Nur für die Lehrkraft"), S.demo ? h("p", { class: "muted" }, "Demo-Modus: Der Code ist " + Demo.CODE + ".") : null, h("label", {}, "Code"), input,
       h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "primary", onclick: submit }, "Anmelden"), h("button", { onclick: () => o.remove() }, "Abbrechen")));
     input.focus();
   }
@@ -176,7 +176,8 @@ const Teacher = (() => {
     const body = {
       home: () => h("div", { class: "card" }, h("h1", {}, "Lehrkraft-Bereich"),
         h("p", {}, S.classes.length ? "Wähle oben, was du bearbeiten möchtest." : "Starte mit „Klassen“ und lege deine Klassen an."),
-        h("p", { class: "muted" }, "Nach dem Unterricht bitte oben rechts abmelden. Vor dem Spiegeln zur Präsentation die richtige Klasse wählen.")),
+        h("p", { class: "muted" }, "Nach dem Unterricht bitte oben rechts abmelden. Vor dem Spiegeln zur Präsentation die richtige Klasse wählen."),
+        S.demo ? h("p", {}, h("button", { onclick: () => { if (confirm("Alle Demo-Daten auf diesem Gerät löschen und die Beispiele neu laden?")) { Demo.reset(); draft = null; dirty = false; App.refresh().then(App.render); } } }, "🔄 Demo zurücksetzen")) : null),
       homework: viewHomework, steps: viewSteps, questions: viewQuestions, tasks: viewTasks, classes: viewClasses,
       design: () => viewEntries("design"), group: () => viewEntries("group")
     }[section]();

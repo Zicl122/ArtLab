@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1a16">
+<meta name="description" content="Begehbares 3D-Kunstmuseum zum Lernen: 11 Räume, 33 Gemälde vom Mittelalter bis zur Gegenwartskunst, Zuordnungsaufgabe und Lernzettel.">
+<title>Museum der Kunstepochen</title>
+<link rel="stylesheet" href="css/museum.css">
+</head>
+<body>
+<canvas id="szene" tabindex="0" aria-label="3D-Ansicht des Museums. Steuerung: W A S D oder Pfeiltasten, Maus ziehen zum Umsehen."></canvas>
+<div id="fadenkreuz" aria-hidden="true"></div>
+
+<!-- Bedienleiste -->
+<header id="hud" hidden>
+  <div class="hud-ort" aria-live="polite">
+    <span id="ortName">Eingangshalle</span>
+    <span id="fortschritt">Räume besucht: 0 von 11</span>
+    <div class="punkte" id="raumPunkte" aria-hidden="true"></div>
+  </div>
+  <nav class="hud-knoepfe" aria-label="Museum">
+    <button id="btnKarte" type="button" title="Lageplan (Taste M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span class="txt">Lageplan</span></button>
+    <button id="btnQuiz" type="button" title="Zuordnungsaufgabe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 17.5 2.2 2.2L21 15"/></svg><span class="txt">Zuordnung</span></button>
+    <button id="btnLernzettel" type="button" title="Lernzettel (PDF)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="txt">Lernzettel</span></button>
+    <button id="btnHilfe" type="button" title="Hilfe und Einstellungen (Taste H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.8M12 17.2v.3"/></svg><span class="txt">Hilfe</span></button>
+  </nav>
+</header>
+<div id="aktion" hidden></div>
+<div id="joystick" hidden aria-hidden="true"><div class="knauf"></div></div>
+<button id="btnAnsehen" type="button" hidden>Ansehen</button>
+<div id="ladeInfo" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- 1. Startseite -->
+<section id="start" class="overlay" aria-labelledby="startTitel">
+  <div class="start-innen">
+    <div class="start-titel">
+      <div class="vorzeile">Interaktive Lernanwendung · Kunstgeschichte</div>
+      <h1 id="startTitel">Museum der Kunstepochen</h1>
+      <p>Ein begehbares 3D-Museum mit elf Räumen und 33 Gemälden – vom Goldgrund des Mittelalters bis zur Gegenwartskunst.</p>
+      <ol class="schritte">
+        <li><span class="nr">1</span><span><b>Erkunden</b>Gehe frei durch alle elf Räume. Jede Infotafel erklärt eine Epoche.</span></li>
+        <li><span class="nr">2</span><span><b>Entdecken</b>Tippe ein Gemälde an: Beobachtungsfragen, Informationen und Vergrößerung.</span></li>
+        <li><span class="nr">3</span><span><b>Zuordnen</b>Ordne in der Lernstation alle 33 Gemälde ihren Epochen zu und lass auswerten.</span></li>
+        <li><span class="nr">4</span><span><b>Lernzettel</b>Nach der Auswertung schaltest du ein PDF mit elf Lernzetteln frei.</span></li>
+      </ol>
+      <div class="start-aktionen">
+        <button id="btnStart" class="knopf gold" type="button" disabled>Museum betreten</button>
+        <button id="btnOhne3D" class="knopf zweit" type="button" hidden>Ohne 3D: Raumliste öffnen</button>
+        <button id="btnStartNachweise" class="knopf zweit" type="button">Bildnachweise</button>
+        <a class="knopf zweit" href="../index.html" style="text-decoration:none">← Alle Projekte</a>
+      </div>
+      <div id="startStatus" aria-live="polite">Museum wird aufgebaut …</div>
+    </div>
+    <div class="start-karte">
+      <h2>Steuerung</h2>
+      <div class="steuerung">
+        <div>
+          <h3>Computer</h3>
+          <dl>
+            <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>gehen (auch Pfeiltasten)</dd>
+            <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>drehen</dd>
+            <dt>Maus ziehen</dt><dd>umsehen</dd>
+            <dt>Klick · <kbd>E</kbd></dt><dd>Gemälde oder Tafel öffnen</dd>
+            <dt><kbd>⇧</kbd> Umschalt</dt><dd>schneller gehen</dd>
+            <dt><kbd>M</kbd> · <kbd>H</kbd></dt><dd>Lageplan · Hilfe</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Fenster schließen</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Tablet &amp; Smartphone</h3>
+          <dl>
+            <dt>Joystick</dt><dd>unten links: gehen</dd>
+            <dt>Wischen</dt><dd>umsehen</dd>
+            <dt>Antippen</dt><dd>Gemälde oder Tafel öffnen</dd>
+            <dt>„Ansehen“</dt><dd>öffnet, was du gerade anschaust</dd>
+            <dt>Lageplan</dt><dd>direkt in jeden Raum springen</dd>
+          </dl>
+        </div>
+      </div>
+      <p class="start-hinweis">Die Abbildungen stammen von Wikimedia Commons und liegen als Kopie auf dieser Seite. Zwei Werke werden ohne Abbildung gezeigt (eines ist urheberrechtlich geschützt, für das andere ist keine geprüfte freie Bilddatei auffindbar) – mehr dazu in den Bildnachweisen.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Werkdialog -->
+<section id="dlgWerk" class="overlay" role="dialog" aria-modal="true" aria-labelledby="werkTitel" hidden>
+  <div class="blatt">
+    <div class="blatt-kopf">
+      <div class="titel">
+        <span class="raummarke" id="werkRaum"></span>
+        <h2 id="werkTitel" style="margin-top:8px"></h2>
+        <div class="unter" id="werkUnter"></div>
+      </div>
+      <button class="schliessen" type="button" data-schliessen aria-label="Schließen">×</button>
+    </div>
+    <div class="blatt-inhalt">
+      <div class="werk-raster">
+        <div class="werk-bild" id="werkBild"></div>
+        <div>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" id="tabEntdecken" aria-selected="true" aria-controls="panelEntdecken">Entdecken</button>
+            <button type="button" role="tab" id="tabInfo" aria-selected="false" aria-controls="panelInfo">Informationen</button>
+          </div>
+          <div class="tab-inhalt" role="tabpanel" id="panelEntdecken" aria-labelledby="tabEntdecken"></div>
+          <div class="tab-inhalt" role="tabpanel" id="panelInfo" aria-labelledby="tabInfo" hidden></div>
+        </div>
+      </div>
+    </div>
+    <div class="blatt-fuss">
+      <button class="knopf" type="button" id="werkZurueck">‹ Vorheriges</button>
+      <button class="knopf" type="button" id="werkZoom">Vergrößern</button>
+      <button class="knopf" type="button" id="werkWeiter">Nächstes ›</button>
+    </div>
+  </div>
+</section>
+
+<!-- Informationstafel (Epoche) -->
+<section id="dlgEpoche" class="overlay" role="dialog" aria-modal="true" aria-labelledby="epTitel" hidden>
+  <div class="blatt">
+    <div class="blatt-kopf epoche-kopf" id="epKopf">
+      <div class="titel">
+        <span class="raummarke" id="epRaum"></span>
+        <h2 id="epTitel" style="margin-top:8px"></h2>
+        <div class="unter" id="epZeit"></div>
+      </div>
+      <button class="schliessen" type="button" data-schliessen aria-label="Schließen">×</button>
+    </div>
+    <div class="blatt-inhalt"><div class="ep-raster" id="epInhalt"></div></div>
+  </div>
+</section>
+
+<!-- Lageplan -->
+<section id="dlgKarte" class="overlay" role="dialog" aria-modal="true" aria-labelledby="karteTitel" hidden>
+  <div class="blatt">
+    <div class="blatt-kopf">
+      <div class="titel"><h2 id="karteTitel">Lageplan</h2><div class="unter">Tippe einen Raum an, um direkt dorthin zu gehen.</div></div>
+      <button class="schliessen" type="button" data-schliessen aria-label="Schließen">×</button>
+    </div>
+    <div class="blatt-inhalt">
+      <div class="karte-raster">
+        <div class="karte-canvas-wrap"><canvas id="karteCanvas" aria-label="Grundriss des Museums"></canvas></div>
+        <div class="raumliste" id="raumliste"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Vergrößerung -->
+<section id="zoom" class="overlay" role="dialog" aria-modal="true" aria-label="Vergrößerte Ansicht" hidden>
+  <img id="zoomBild" alt="">
+  <div class="zoom-leiste">
+    <button type="button" id="zoomPlus" aria-label="Vergrößern">+</button>
+    <button type="button" id="zoomMinus" aria-label="Verkleinern">−</button>
+    <button type="button" id="zoomReset" aria-label="Einpassen">⤢</button>
+    <button type="button" data-schliessen aria-label="Schließen">×</button>
+  </div>
+  <div class="zoom-titel" id="zoomTitel"></div>
+</section>
+
+<!-- Zuordnung & Auswertung -->
+<section id="quiz" class="overlay" role="dialog" aria-modal="true" aria-labelledby="quizTitel" hidden>
+  <div class="blatt">
+    <div class="blatt-kopf">
+      <div class="titel">
+        <h2 id="quizTitel">Zuordnung: 33 Gemälde – 11 Epochen</h2>
+        <div class="unter quiz-anleitung" id="quizAnleitung">Ziehe jedes Gemälde in die passende Epoche – oder tippe zuerst ein Gemälde und dann eine Epoche an. Jede Epoche hat genau drei Werke.</div>
+      </div>
+      <button class="schliessen" type="button" data-schliessen aria-label="Schließen">×</button>
+    </div>
+    <div id="quizAufgabe" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="quiz-raster">
+        <div class="quiz-spalte">
+          <h3><span>Gemälde</span><span class="quiz-zaehler" id="quizZaehler"></span></h3>
+          <div class="pool" id="quizPool" data-ziel="pool" aria-label="Noch nicht zugeordnete Gemälde"></div>
+        </div>
+        <div class="quiz-spalte">
+          <h3><span>Epochen</span></h3>
+          <div class="zonen" id="quizZonen"></div>
+        </div>
+      </div>
+      <div class="blatt-fuss">
+        <button class="knopf" type="button" id="quizReset">Alles zurücksetzen</button>
+        <button class="knopf primaer" type="button" id="quizAuswerten" disabled>Auswerten</button>
+      </div>
+    </div>
+    <div id="quizErgebnis" class="blatt-inhalt" hidden></div>
+  </div>
+</section>
+
+<!-- Hilfe -->
+<section id="dlgHilfe" class="overlay" role="dialog" aria-modal="true" aria-labelledby="hilfeTitel" hidden>
+  <div class="blatt">
+    <div class="blatt-kopf">
+      <div class="titel"><h2 id="hilfeTitel">Hilfe &amp; Einstellungen</h2></div>
+      <button class="schliessen" type="button" data-schliessen aria-label="Schließen">×</button>
+    </div>
+    <div class="blatt-inhalt">
+      <div class="hilfe-raster">
+        <section>
+          <h3>So funktioniert das Museum</h3>
+          <p>Gehe durch die Eingangshalle in den Flur. Links liegen die Räume 1–6, auf der rechten Seite – vom Flurende zurück – die Räume 7–11. Die erste Tür rechts führt zur <b>Lernstation</b>.</p>
+          <p>In jedem Raum hängen drei Gemälde. Tippe ein Gemälde, sein Schild oder die Infotafel an. Im Tab <b>Entdecken</b> findest du Beobachtungsfragen, im Tab <b>Informationen</b> Fakten und Einordnung.</p>
+          <p>Wenn du alle Räume kennst, starte die <b>Zuordnung</b>. Nach der Auswertung kannst du die Lernzettel als PDF herunterladen.</p>
+        </section>
+        <section>
+          <h3>Einstellungen</h3>
+          <div class="schalter"><label for="optUmkehren">Blickrichtung beim Ziehen umkehren</label><input type="checkbox" id="optUmkehren"></div>
+          <div class="schalter"><label for="optEmpf">Empfindlichkeit beim Umsehen</label><input type="range" id="optEmpf" min="0.5" max="2" step="0.1" value="1"></div>
+          <div class="schalter"><label for="optQualitaet">Grafikqualität</label>
+            <select id="optQualitaet"><option value="auto">Automatisch</option><option value="hoch">Hoch</option><option value="mittel">Mittel</option><option value="sparsam">Sparsam (ältere Tablets)</option></select></div>
+          <div class="schalter"><span>Vollbild</span><button class="knopf" type="button" id="btnVollbild">Vollbild umschalten</button></div>
+          <div class="schalter"><span>Fortschritt (besuchte Räume, Zuordnung)</span><button class="knopf" type="button" id="btnReset">Zurücksetzen</button></div>
+          <div class="schalter"><span>Quellen und Lizenzen</span><button class="knopf" type="button" id="btnNachweise">Bildnachweise</button></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Bildnachweise -->
+<section id="dlgNachweise" class="overlay" role="dialog" aria-modal="true" aria-labelledby="nwTitel" hidden>
+  <div class="blatt">
+    <div class="blatt-kopf">
+      <div class="titel"><h2 id="nwTitel">Bildnachweise</h2><div class="unter">Alle Abbildungen: Wikimedia Commons. Ausführliche Fassung: <a href="BILDNACHWEISE.html" target="_blank" rel="noopener">BILDNACHWEISE.html</a></div></div>
+      <button class="schliessen" type="button" data-schliessen aria-label="Schließen">×</button>
+    </div>
+    <div class="blatt-inhalt" id="nwInhalt"></div>
+  </div>
+</section>
+
+<noscript><div style="position:fixed;inset:0;display:grid;place-items:center;background:#1d1a16;color:#fff;font:18px system-ui;padding:20px;text-align:center">Bitte JavaScript aktivieren, um das Museum zu nutzen.</div></noscript>
+
+<script src="js/daten.js"></script>
+<script src="bilder/bilder-offline.js"></script>
+<script src="js/lernzettel-pdf.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/bilder.js"></script>
+<script src="js/museum.js"></script>
+<script src="js/steuerung.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

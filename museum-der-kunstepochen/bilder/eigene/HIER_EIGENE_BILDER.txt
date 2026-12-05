@@ -1,0 +1,3 @@
+Hier können eigene Bilddateien abgelegt werden (Dateiname = Werk-ID, z. B. torres-total-sichtbar.jpg),
+für die Ihre Schule die Nutzungsrechte hat. Danach: python3 werkzeuge/bilder_offline.py --nur-eigene
+Details: LIESMICH.txt, Abschnitt 5.

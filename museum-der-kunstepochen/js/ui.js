@@ -27,6 +27,7 @@
     });
     $('werkZurueck').addEventListener('click', function () { self.werkBlaettern(-1); });
     $('werkWeiter').addEventListener('click', function () { self.werkBlaettern(1); });
+    $('werkMarkieren').addEventListener('click', function () { if (self.aktWerk) self._markierKnopf(self.app.markieren(self.aktWerk)); });
     $('werkZoom').addEventListener('click', function () { self.zoomOeffnen(self.aktWerk); });
     this._zoomInit();
     this._karteInit();
@@ -47,6 +48,7 @@
   };
   UI.prototype.schliesse = function (id) {
     var el = $(id); if (!el || el.hidden) return;
+    if (id === 'quiz' && this.app.zustand.neuGehaengt) { this.app.zustand.neuGehaengt = false; this.app.speichern(); this.toast('Die Bilder werden umgehängt …'); setTimeout(function () { location.reload(); }, 300); }
     el.hidden = true;
     this.stapel = this.stapel.filter(function (x) { return x !== id; });
     if (id === 'zoom') this._zoomAus();
@@ -97,6 +99,7 @@
     el.style.setProperty('--c', raum.farbe);
     $('werkRaum').textContent = 'Hängt in Raum ' + raum.nr + ' · ' + raum.name; $('werkRaum').style.setProperty('--c', raum.farbe);
     $('werkTitel').textContent = w.titel;
+    this._markierKnopf(KM.istMarkiert(w));
     $('werkUnter').textContent = w.kuenstler + ' · ' + w.jahr;
     // Bild
     var box = $('werkBild'); box.innerHTML = '';
@@ -129,7 +132,7 @@
         '<dt>Technik</dt><dd>' + esc(w.technik) + '</dd><dt>Standort</dt><dd>' + esc(w.ort) + '</dd>' +
         '<dt>Epoche</dt><dd><i>Das findest du heraus.</i></dd></dl>' +
         '<div class="wusstest"><b>Passt dieses Bild in Raum ' + raum.nr + ' (' + esc(raum.name) + ')?</b>Vergleiche Entstehungsjahr, Farben, Motive und Malweise mit der Infotafel des Raums. ' +
-        'Mehr Informationen zur Einordnung gibt es nach der Auswertung in der Lernstation. <button type="button" class="linkknopf" id="zurTafel">Infotafel von Raum ' + raum.nr + ' öffnen</button></div>' +
+        'Passt es nicht, markiere es unten mit „Hängt hier falsch“. Die Epoche und mehr zur Einordnung erfährst du, wenn die Mission erfüllt ist. <button type="button" class="linkknopf" id="zurTafel">Infotafel von Raum ' + raum.nr + ' öffnen</button></div>' +
         nachweis;
       var selbst = this;
       $('zurTafel').addEventListener('click', function () { selbst.epocheOeffnen(raum.id); });
@@ -150,6 +153,12 @@
     this.tab(tab || 'entdecken');
     this.oeffne('dlgWerk');
     this.app.werkGesehen(w);
+  };
+  UI.prototype._markierKnopf = function (an) {
+    var b = $('werkMarkieren');
+    b.hidden = KM.aufgeloest();
+    b.setAttribute('aria-pressed', an ? 'true' : 'false');
+    b.textContent = an ? 'Als Irrläufer markiert' : 'Hängt hier falsch';
   };
   UI.prototype._ohneBildHtml = function (w) {
     var b = w.bild, links = (b.links || []).map(function (l) { return '<li><a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a></li>'; }).join('');
@@ -236,7 +245,7 @@
         (besucht['raum' + ep.nr] ? '<span class="besucht-mark">✓ besucht</span>' : '') + '</div>' +
         '<div class="werke"><button type="button" data-tafel="' + ep.id + '">Infotafel</button>' +
         (self.app.ohne3D ? '' : '<button type="button" data-gehe="raum' + ep.nr + '">Hingehen</button>') +
-        werke.map(function (w) { return '<button type="button" data-werk="' + esc(w.id) + '">' + esc(w.titel) + '</button>'; }).join('') + '</div></div>';
+        werke.map(function (w) { return '<button type="button" data-werk="' + esc(w.id) + '">' + (KM.istMarkiert(w) ? '🚩 ' : '') + esc(w.titel) + '</button>'; }).join('') + '</div></div>';
     }).join('') +
       '<div class="eintrag"><div class="kopfzeile"><span class="raummarke" style="--c:#4a4a4a">Lernstation</span><b>Mission &amp; Lernzettel</b></div><div class="werke">' +
       (self.app.ohne3D ? '' : '<button type="button" data-gehe="lern">Hingehen</button>') + '<button type="button" data-quiz>Mission starten</button></div></div>';

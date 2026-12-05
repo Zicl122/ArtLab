@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d1a16">
 <meta name="description" content="Begehbares 3D-Kunstmuseum zum Lernen: 11 Räume, 33 Gemälde vom Mittelalter bis zur Gegenwartskunst, Zuordnungsaufgabe und Lernzettel.">
 <title>Museum der Kunstepochen</title>
-<link rel="stylesheet" href="css/museum.css?v=7">
+<link rel="stylesheet" href="css/museum.css?v=8">
 </head>
 <body>
 <canvas id="szene" tabindex="0" aria-label="3D-Ansicht des Museums. Steuerung: W A S D oder Pfeiltasten, Maus ziehen zum Umsehen."></canvas>
@@ -41,9 +41,9 @@
       <p>Ein begehbares 3D-Museum mit elf Räumen und 33 Gemälden – vom Goldgrund des Mittelalters bis zur Gegenwartskunst. Deine Mission: Bring Ordnung in die Sammlung!</p>
       <ol class="schritte">
         <li><span class="nr">1</span><span><b>Erkunden</b>Beim Aufhängen ist etwas schiefgegangen: In jedem der elf Räume hängt ein Bild aus einer falschen Epoche.</span></li>
-        <li><span class="nr">2</span><span><b>Irrläufer finden</b>Vergleiche die Gemälde mit der Infotafel des Raums. Welches passt nicht?</span></li>
-        <li><span class="nr">3</span><span><b>Umhängen</b>Häng in der Lernstation jeden Irrläufer in den richtigen Raum und lass auswerten.</span></li>
-        <li><span class="nr">4</span><span><b>Lernzettel</b>Nach der Auswertung schaltest du ein PDF mit elf Lernzetteln frei.</span></li>
+        <li><span class="nr">2</span><span><b>Irrläufer markieren</b>Vergleiche die Gemälde mit der Infotafel des Raums. Passt eins nicht, öffne es und markiere es mit „Hängt hier falsch“.</span></li>
+        <li><span class="nr">3</span><span><b>Umhängen</b>In der Lernstation ordnest du deine markierten Bilder den richtigen Räumen zu und lässt auswerten.</span></li>
+        <li><span class="nr">4</span><span><b>Lernzettel</b>Hängen alle Bilder richtig, ist die Mission erfüllt und du schaltest ein PDF mit elf Lernzetteln frei.</span></li>
       </ol>
       <div class="start-aktionen">
         <button id="btnStart" class="knopf gold" type="button" disabled>Museum betreten</button>
@@ -111,6 +111,7 @@
     <div class="blatt-fuss">
       <button class="knopf" type="button" id="werkZurueck">‹ Vorheriges</button>
       <button class="knopf" type="button" id="werkZoom">Vergrößern</button>
+      <button class="knopf markieren" type="button" id="werkMarkieren" aria-pressed="false">Hängt hier falsch</button>
       <button class="knopf" type="button" id="werkWeiter">Nächstes ›</button>
     </div>
   </div>
@@ -165,14 +166,14 @@
     <div class="blatt-kopf">
       <div class="titel">
         <h2 id="quizTitel">Mission: Häng die Irrläufer richtig auf</h2>
-        <div class="unter quiz-anleitung" id="quizAnleitung">Tippe ein Bild an und dann den Raum, in den es gehört – oder ziehe es dorthin. Jeder Raum braucht am Ende genau drei Bilder seiner Epoche.</div>
+        <div class="unter quiz-anleitung" id="quizAnleitung">Hier sind nur die Bilder, die du als „hängt falsch“ markiert hast. Tippe ein Bild an und dann den Raum, in den es gehört – oder ziehe es dorthin.</div>
       </div>
       <button class="schliessen" type="button" data-schliessen aria-label="Schließen">×</button>
     </div>
     <div id="quizAufgabe" style="display:flex;flex-direction:column;flex:1;min-height:0">
       <div class="quiz-raster">
         <div class="quiz-spalte">
-          <h3><span>Depot</span><span class="quiz-zaehler" id="quizZaehler"></span></h3>
+          <h3><span>Deine markierten Bilder</span><span class="quiz-zaehler" id="quizZaehler"></span></h3>
           <div class="pool" id="quizPool" data-ziel="pool" aria-label="Depot: abgehängte Bilder"></div>
         </div>
         <div class="quiz-spalte">
@@ -202,7 +203,7 @@
           <h3>So funktioniert das Museum</h3>
           <p>Gehe durch die Eingangshalle in den Flur. Links liegen die Räume 1–6, auf der rechten Seite – vom Flurende zurück – die Räume 7–11. Die erste Tür rechts führt zur <b>Lernstation</b>.</p>
           <p>In jedem Raum hängen drei Gemälde, eines davon gehört in eine andere Epoche. Tippe ein Gemälde, sein Schild oder die Infotafel an. Im Tab <b>Entdecken</b> findest du Beobachtungsfragen, im Tab <b>Informationen</b> Fakten. Die Epoche eines Bildes wird erst nach der Auswertung verraten.</p>
-          <p>Wenn du die Irrläufer gefunden hast, starte in der Lernstation die <b>Mission</b> und häng sie in die richtigen Räume. Nach der Auswertung kannst du die Lernzettel als PDF herunterladen.</p>
+          <p>Passt ein Bild nicht in seinen Raum, öffne es und tippe auf <b>Hängt hier falsch</b>. In der Lernstation ordnest du alle markierten Bilder den richtigen Räumen zu. Nach der Auswertung kannst du die Lernzettel als PDF herunterladen.</p>
         </section>
         <section>
           <h3>Einstellungen</h3>
@@ -232,15 +233,15 @@
 
 <noscript><div style="position:fixed;inset:0;display:grid;place-items:center;background:#1d1a16;color:#fff;font:18px system-ui;padding:20px;text-align:center">Bitte JavaScript aktivieren, um das Museum zu nutzen.</div></noscript>
 
-<script src="js/daten.js?v=7"></script>
-<script src="bilder/bilder-offline.js?v=7"></script>
-<script src="js/lernzettel-pdf.js?v=7"></script>
-<script src="js/engine.js?v=7"></script>
-<script src="js/bilder.js?v=7"></script>
-<script src="js/museum.js?v=7"></script>
-<script src="js/steuerung.js?v=7"></script>
-<script src="js/ui.js?v=7"></script>
-<script src="js/quiz.js?v=7"></script>
-<script src="js/app.js?v=7"></script>
+<script src="js/daten.js?v=8"></script>
+<script src="bilder/bilder-offline.js?v=8"></script>
+<script src="js/lernzettel-pdf.js?v=8"></script>
+<script src="js/engine.js?v=8"></script>
+<script src="js/bilder.js?v=8"></script>
+<script src="js/museum.js?v=8"></script>
+<script src="js/steuerung.js?v=8"></script>
+<script src="js/ui.js?v=8"></script>
+<script src="js/quiz.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   'use strict';
   var KM = window.KM = window.KM || {};
   function $(id) { return document.getElementById(id); }
-  var SPEICHER = 'km-kunstepochen-v1';
+  var SPEICHER = 'km-kunstepochen-v2';
 
   function App() {
     var self = this;
@@ -15,7 +15,8 @@
     this.haengungSichern();
     // Wo hängt ein Werk gerade? (Mission: in jedem Raum hängt anfangs ein Bild aus einer falschen Epoche)
     KM.raumVon = function (w) { var h = self.zustand.haengung; return (h && h[w.id]) || w.epoche; };
-    KM.aufgeloest = function () { return !!(self.zustand.ausgewertet || self.lehrkraft); };
+    KM.aufgeloest = function () { return !!(self.zustand.missionErfuellt || self.lehrkraft); };
+    KM.istMarkiert = function (w) { return !!(self.zustand.markiert && self.zustand.markiert[w.id]); };
     this.einstellungen = this.zustand.einstellungen || (this.zustand.einstellungen = { umkehren: false, empf: 1, qualitaet: 'auto' });
     this.lehrkraft = /[?&#]lehrkraft\b/i.test(location.search + location.hash);
     if (this.lehrkraft) { this.zustand.freigeschaltet = true; }
@@ -80,8 +81,17 @@
       return wahl[Math.floor(Math.random() * wahl.length)];
     });
     wandert.forEach(function (w, k) { h[w.id] = runde[(k + 1) % runde.length]; });
-    z.haengung = h; z.startHaengung = JSON.parse(JSON.stringify(h)); z.zuordnung = {};
+    z.haengung = h; z.startHaengung = JSON.parse(JSON.stringify(h)); z.zuordnung = {}; z.markiert = {};
     this.speichern();
+  };
+  App.prototype.markieren = function (w) {
+    var m = this.zustand.markiert || (this.zustand.markiert = {});
+    if (m[w.id]) { delete m[w.id]; if (this.zustand.zuordnung) delete this.zustand.zuordnung[w.id]; }
+    else m[w.id] = 1;
+    this.speichern();
+    var n = Object.keys(m).length;
+    this.ui.toast(m[w.id] ? '„' + w.titel + '“ als Irrläufer markiert. Markiert: ' + n + ' von 11.' : 'Markierung entfernt. Markiert: ' + n + ' von 11.');
+    return !!m[w.id];
   };
   App.prototype.speichern = function () {
     if (this.engine && this.imMuseum) { var k = this.engine.kamera; this.zustand.position = [Math.round(k.pos[0] * 100) / 100, Math.round(k.pos[2] * 100) / 100, Math.round(k.yaw * 1000) / 1000]; }
@@ -329,7 +339,7 @@
   };
   App.prototype.lernzettelKnopf = function () {
     if (this.zustand.freigeschaltet) this.pdfHerunterladen();
-    else this.ui.toast('Die Lernzettel werden freigeschaltet, sobald du alle 33 Gemälde zugeordnet und ausgewertet hast.', 4200);
+    else this.ui.toast('Die Lernzettel werden freigeschaltet, sobald alle Irrläufer im richtigen Raum hängen.', 4200);
   };
   App.prototype.pdfHerunterladen = function () {
     var name = 'Lernzettel_Kunstepochen.pdf';

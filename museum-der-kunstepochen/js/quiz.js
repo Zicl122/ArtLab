@@ -33,47 +33,54 @@
 
   Quiz.prototype.zuordnung = function () { return this.app.zustand.zuordnung; };
 
+  Quiz.prototype.markierte = function () {
+    var m = this.app.zustand.markiert || {}, W = this.app.werkNachId;
+    return this.app.zustand.reihenfolge.map(function (id) { return W[id]; }).filter(function (w) { return w && m[w.id]; });
+  };
+
   Quiz.prototype.oeffnen = function (ergebnisZeigen) {
     this.auswahl = null;
     if (ergebnisZeigen && this.app.zustand.letztesErgebnis) { this.app.ui.oeffne('quiz'); this.ergebnisZeigen(this.app.zustand.letztesErgebnis); return; }
+    // Zuordnung nur für markierte Bilder
+    var z = this.zuordnung(), m = this.app.zustand.markiert || {};
+    Object.keys(z).forEach(function (id) { if (!m[id]) delete z[id]; });
     $('quizAufgabe').style.display = 'flex'; $('quizErgebnis').hidden = true;
-    // Startet mit der aktuellen Hängung im Museum
-    if (!Object.keys(this.zuordnung()).length) this.app.zustand.zuordnung = JSON.parse(JSON.stringify(this.app.zustand.haengung || {}));
-    $('quizTitel').textContent = 'Mission: Häng die Irrläufer richtig auf';
+    $('quizTitel').textContent = this.app.zustand.missionErfuellt ? 'Mission erfüllt' : 'Mission: Häng die Irrläufer richtig auf';
     $('quizAnleitung').hidden = false;
     this.zeichnen();
     this.app.ui.oeffne('quiz');
-    var besucht = Object.keys(this.app.zustand.besucht).filter(function (k) { return /^raum/.test(k); }).length;
-    if (besucht < 11 && !this.app.ohne3D) this.app.ui.toast('Tipp: Du hast ' + besucht + ' von 11 Räumen besucht. Schau dir die Räume an – in jedem hängt ein Irrläufer.', 4500);
+    var n = this.markierte().length;
+    if (this.app.zustand.missionErfuellt) this.app.ui.toast('Alle Bilder hängen richtig. Die Lernzettel sind freigeschaltet.', 4500);
+    else if (!n) this.app.ui.toast('Du hast noch kein Bild markiert. Öffne im Museum ein Bild, das nicht in seinen Raum passt, und tippe auf „Hängt hier falsch“.', 6000);
+    else if (n < 11) this.app.ui.toast('Du hast ' + n + ' von 11 Irrläufern markiert. Du kannst schon zuordnen oder erst weitersuchen.', 4500);
   };
 
   Quiz.prototype._karteHtml = function (w, klasse) {
     var mini = KM.hatBild(w) ? '' : 'ohne Abbildung';
     return '<button type="button" class="' + klasse + (this.auswahl === w.id ? ' ausgewaehlt' : '') + '" data-id="' + esc(w.id) + '" aria-pressed="' + (this.auswahl === w.id) + '">' +
       '<span class="mini" data-mini="' + esc(w.id) + '">' + mini + '</span>' +
-      (klasse === 'karte' ? '<b>' + esc(w.titel) + '</b><small>' + esc(w.kuenstler) + '</small>'
+      (klasse === 'karte' ? '<b>' + esc(w.titel) + '</b><small>' + esc(w.kuenstler) + ', ' + esc(w.jahr) + '</small>'
         : '<span>' + esc(w.titel) + '</span><span class="weg" role="button" aria-label="Zuordnung entfernen" data-weg="' + esc(w.id) + '">×</span>') + '</button>';
   };
 
   Quiz.prototype.zeichnen = function () {
     var self = this, z = this.zuordnung(), werkNachId = this.app.werkNachId;
-    var pool = this.app.zustand.reihenfolge.map(function (id) { return werkNachId[id]; }).filter(function (w) { return w && !z[w.id]; });
+    var markiert = this.markierte();
+    var pool = markiert.filter(function (w) { return !z[w.id]; });
     $('quizPool').classList.toggle('leer', !pool.length);
     $('quizPool').innerHTML = pool.length ? pool.map(function (w) { return self._karteHtml(w, 'karte'); }).join('')
-      : '<div class="pool-leer">Depot leer: Alle Bilder hängen. Wenn jeder Raum stimmt, tippe auf „Auswerten“.</div>';
-    var proRaum = {};
+      : (markiert.length ? '<div class="pool-leer">Alle markierten Bilder sind einem Raum zugeordnet. Tippe auf „Auswerten“.</div>'
+        : '<div class="pool-leer">Noch keine Bilder markiert.<br>Geh durch die Räume, öffne ein Bild, das nicht passt, und tippe auf „Hängt hier falsch“.</div>');
     $('quizZonen').innerHTML = this.d.epochen.map(function (ep) {
-      var drin = self.app.zustand.reihenfolge.map(function (id) { return werkNachId[id]; }).filter(function (w) { return z[w.id] === ep.id; });
-      proRaum[ep.id] = drin.length;
+      var drin = markiert.filter(function (w) { return z[w.id] === ep.id; });
       return '<div class="zone' + (self.auswahl ? ' bereit' : '') + '" role="button" tabindex="0" data-epoche="' + ep.id + '" style="--c:' + ep.farbe + '" aria-label="Raum ' + ep.nr + ' ' + esc(ep.name) + ', ' + drin.length + ' Bilder">' +
-        '<div class="zone-kopf"><span class="nr">' + ep.nr + '</span><b>' + esc(ep.name) + '</b><small' + (drin.length > 3 ? ' class="zuviel" title="Zu viele – jeder Raum bekommt genau drei Bilder"' : '') + '>' + drin.length + ' / 3</small></div>' +
+        '<div class="zone-kopf"><span class="nr">' + ep.nr + '</span><b>' + esc(ep.name) + '</b><small>' + esc(ep.zeitKurz) + '</small></div>' +
         '<div class="zone-chips">' + drin.map(function (w) { return self._karteHtml(w, 'chip'); }).join('') + '</div></div>';
     }).join('');
-    var n = Object.keys(z).length;
-    var schief = Object.keys(proRaum).filter(function (k) { return proRaum[k] !== 3; }).length;
-    $('quizZaehler').textContent = (33 - n) + ' im Depot';
-    $('quizAuswerten').disabled = n < 33 || schief > 0;
-    $('quizAuswerten').textContent = n < 33 ? 'Auswerten (noch ' + (33 - n) + ' im Depot)' : schief ? 'Jeder Raum braucht 3 Bilder' : 'Auswerten';
+    var offen = pool.length;
+    $('quizZaehler').textContent = markiert.length + ' markiert · ' + offen + ' offen';
+    $('quizAuswerten').disabled = !markiert.length || offen > 0;
+    $('quizAuswerten').textContent = !markiert.length ? 'Erst Bilder markieren' : offen ? 'Auswerten (noch ' + offen + ' zuordnen)' : 'Auswerten';
     // Bilder
     document.querySelectorAll('#quiz [data-mini]').forEach(function (box) {
       var w = werkNachId[box.getAttribute('data-mini')]; self.app.ui.miniBild(box, w, 330);
@@ -122,12 +129,12 @@
     $('quizPool').scrollTop = scroll[0]; $('quizPool').scrollLeft = scroll[1]; $('quizZonen').scrollTop = scroll[2];
     this.waehle(null); this.auswahl = null;
     var n = Object.keys(z).length;
-    if (n === 33 && !$('quizAuswerten').disabled && epId) $('quizAuswerten').focus();
+    if (!$('quizAuswerten').disabled && epId) $('quizAuswerten').focus();
   };
 
   Quiz.prototype.zuruecksetzen = function () {
-    if (!window.confirm('Alle Bilder wieder so hinhängen, wie sie gerade im Museum hängen?')) return;
-    this.app.zustand.zuordnung = JSON.parse(JSON.stringify(this.app.zustand.haengung || {})); this.app.speichern(); this.auswahl = null; this.zeichnen();
+    if (!window.confirm('Alle Zuordnungen entfernen? Deine Markierungen bleiben erhalten.')) return;
+    this.app.zustand.zuordnung = {}; this.app.speichern(); this.auswahl = null; this.zeichnen();
   };
 
   // ------------------------------------------------------------------ Ziehen & Ablegen
@@ -191,79 +198,77 @@
   };
 
   // ------------------------------------------------------------------ Auswertung
+  /* Richtig zugeordnete Irrläufer werden sofort in ihren Raum gehängt. Falsch markierte (hingen richtig) verlieren
+     ihre Markierung. Falsch zugeordnete bleiben markiert, ohne dass die Lösung verraten wird. */
   Quiz.prototype.auswerten = function () {
-    var z = this.zuordnung(), self = this;
-    if (Object.keys(z).length < 33) return;
-    var ergebnis = { punkte: 0, gesamt: 33, fehler: [], richtig: [], zeit: Date.now(), proEpoche: {} };
-    this.d.epochen.forEach(function (ep) { ergebnis.proEpoche[ep.id] = { richtig: 0, gesamt: 0 }; });
-    this.d.werke.forEach(function (w) {
-      var ok = z[w.id] === w.epoche;
-      ergebnis.proEpoche[w.epoche].gesamt++;
-      if (ok) { ergebnis.punkte++; ergebnis.proEpoche[w.epoche].richtig++; ergebnis.richtig.push(w.id); }
-      else ergebnis.fehler.push({ id: w.id, gewaehlt: z[w.id] });
+    var st = this.app.zustand, z = this.zuordnung(), H = st.haengung, m = st.markiert || {}, self = this;
+    var markiert = this.markierte();
+    if (!markiert.length || markiert.some(function (w) { return !z[w.id]; })) return;
+    var erg = { umgehaengt: [], falsch: [], richtigGehangen: [], offenRaeume: [], zeit: Date.now() };
+    markiert.forEach(function (w) {
+      if (H[w.id] === w.epoche) { erg.richtigGehangen.push(w.id); delete m[w.id]; delete z[w.id]; }
+      else if (z[w.id] === w.epoche) { erg.umgehaengt.push({ id: w.id, von: H[w.id] }); H[w.id] = w.epoche; delete m[w.id]; delete z[w.id]; }
+      else { erg.falsch.push({ id: w.id, gewaehlt: z[w.id] }); delete z[w.id]; } // zurück zu den markierten Bildern
     });
-    var st = this.app.zustand;
-    st.letztesErgebnis = ergebnis; st.ausgewertet = true;
-    st.bestePunkte = Math.max(st.bestePunkte || 0, ergebnis.punkte);
-    var neuFrei = !st.freigeschaltet; st.freigeschaltet = true;
+    var start = st.startHaengung || {}, gesamt = 0, punkte = 0, offen = {};
+    this.d.werke.forEach(function (w) {
+      if (start[w.id] && start[w.id] !== w.epoche) { gesamt++; if (H[w.id] === w.epoche) punkte++; }
+      if (H[w.id] !== w.epoche && !m[w.id]) offen[H[w.id]] = 1;
+    });
+    erg.offenRaeume = Object.keys(offen).map(function (id) { return self.epochen[id].nr; }).sort(function (a, b) { return a - b; });
+    erg.punkte = punkte; erg.gesamt = gesamt || 11;
+    erg.erfuellt = this.d.werke.every(function (w) { return H[w.id] === w.epoche; });
+    var neuFrei = erg.erfuellt && !st.freigeschaltet;
+    st.letztesErgebnis = erg; st.ausgewertet = true;
+    if (erg.erfuellt) { st.missionErfuellt = true; st.freigeschaltet = true; }
+    if (erg.umgehaengt.length) st.neuGehaengt = true;
     this.app.speichern();
     this.app.freischaltungAktualisieren();
-    this.ergebnisZeigen(ergebnis, neuFrei);
+    this.ergebnisZeigen(erg, neuFrei);
   };
 
   Quiz.prototype.ergebnisZeigen = function (erg, neuFrei) {
     var self = this, E = this.epochen, W = this.app.werkNachId;
     var p = Math.round(erg.punkte / erg.gesamt * 100);
-    var urteil = erg.punkte === 33 ? 'Perfekt! Alle Gemälde richtig zugeordnet.' : erg.punkte >= 28 ? 'Sehr gut – fast alles richtig!' :
-      erg.punkte >= 22 ? 'Gut gemacht!' : erg.punkte >= 15 ? 'Ein solider Anfang – schau dir die Erklärungen an.' : 'Weiter üben: Besuche die Räume noch einmal und lies die Infotafeln.';
     $('quizAufgabe').style.display = 'none'; $('quizErgebnis').hidden = false;
     $('quizTitel').textContent = 'Auswertung'; $('quizAnleitung').hidden = true;
-    function eintrag(id, gewaehlt) {
-      var w = W[id], richtigEp = E[w.epoche], ok = !gewaehlt;
-      return '<div class="fehler-eintrag' + (ok ? ' richtig' : '') + '"><span class="mini" data-mini="' + esc(w.id) + '">' + (KM.hatBild(w) ? '' : 'ohne Abbildung') + '</span><div>' +
-        '<b>' + esc(w.titel) + '</b> <small>· ' + esc(w.kuenstler) + ', ' + esc(w.jahr) + '</small>' +
-        '<div class="wahl">' + (ok ? '<span class="korrekt">✓ ' + esc(richtigEp.name) + '</span>' :
-          'Deine Wahl: <span class="falsch">' + esc(E[gewaehlt] ? E[gewaehlt].name : '–') + '</span> · Richtig: <span class="korrekt">' + esc(richtigEp.name) + '</span>') + '</div>' +
-        '<p>' + esc(w.erklaerung) + '</p></div></div>';
-    }
-    var start = this.app.zustand.startHaengung || {}, zz = this.zuordnung(), irr = { gesamt: 0, richtig: 0 };
-    this.d.werke.forEach(function (w) { if (start[w.id] && start[w.id] !== w.epoche) { irr.gesamt++; if (zz[w.id] === w.epoche) irr.richtig++; } });
+    function mini(w) { return '<span class="mini" data-mini="' + esc(w.id) + '">' + (KM.hatBild(w) ? '' : 'ohne Abbildung') + '</span>'; }
+    function kopf(w) { return '<b>' + esc(w.titel) + '</b> <small>· ' + esc(w.kuenstler) + ', ' + esc(w.jahr) + '</small>'; }
     var html = '<div class="ergebnis-kopf"><div class="punktzahl" style="--p:' + p + '"><div><b>' + erg.punkte + '</b><small>von ' + erg.gesamt + '</small></div></div>' +
-      '<div><h3>' + esc(urteil) + '</h3><p style="margin:0">' + erg.punkte + ' von 33 Gemälden richtig (' + p + ' %).' +
-      (erg.fehler.length ? ' ' + erg.fehler.length + ' Bild' + (erg.fehler.length === 1 ? ' hängt' : 'er hängen') + ' noch im falschen Raum – unten findest du die Erklärungen.' : '') +
-      '<br>' + irr.richtig + ' von ' + irr.gesamt + ' Irrläufern richtig umgehängt.' + (erg.fehler.length ? '' : ' <b>Mission erfüllt!</b>') + '</p>' +
-      '<p style="margin:10px 0 0"><button type="button" class="knopf primaer" id="ergUmhaengen">Bilder im Museum so aufhängen</button></p></div></div>';
-    html += '<div class="freischaltung"><p><b>' + (neuFrei ? 'Freigeschaltet: ' : '') + 'Deine Lernzettel (PDF)</b><br>Elf kompakte Lernzettel – einer pro Epoche – mit Zeitrahmen, Hintergrund, Merkmalen, Farben, Motiven, Künstler*innen, Museumsbeispielen und Merkhilfe.</p>' +
+      '<div><h3>' + (erg.erfuellt ? 'Mission erfüllt! Alle Bilder hängen im richtigen Raum.' : 'Gut, weiter so!') + '</h3><p style="margin:0">' +
+      erg.punkte + ' von ' + erg.gesamt + ' Irrläufern hängen jetzt im richtigen Raum.' +
+      (erg.umgehaengt.length ? ' ' + erg.umgehaengt.length + (erg.umgehaengt.length === 1 ? ' Bild wurde' : ' Bilder wurden') + ' gerade umgehängt.' : '') + '</p>' +
+      (!erg.erfuellt && erg.offenRaeume.length ? '<p style="margin:8px 0 0"><b>Such weiter:</b> In ' + (erg.offenRaeume.length === 1 ? 'Raum ' : 'den Räumen ') + erg.offenRaeume.join(', ') + ' hängt noch ein Irrläufer, den du nicht markiert hast.</p>' : '') +
+      '</div></div>';
+    if (erg.erfuellt) html += '<div class="freischaltung"><p><b>' + (neuFrei ? 'Freigeschaltet: ' : '') + 'Deine Lernzettel (PDF)</b><br>Elf kompakte Lernzettel – einer pro Epoche – mit Zeitrahmen, Hintergrund, Merkmalen, Farben, Motiven, Künstler*innen, Museumsbeispielen und Merkhilfe.</p>' +
       '<button type="button" class="knopf gold" id="ergPdf">Lernzettel herunterladen</button></div>';
-    html += '<h3 style="margin:18px 0 8px">Ergebnis nach Epochen</h3><div class="epochen-bilanz">' + this.d.epochen.map(function (ep) {
-      var pe = erg.proEpoche[ep.id], punkte = '';
-      for (var i = 0; i < pe.gesamt; i++) punkte += '<i class="' + (i < pe.richtig ? '' : 'f') + '"></i>';
-      return '<div><span class="raummarke" style="--c:' + ep.farbe + '">' + ep.nr + '</span><span class="ep-name">' + esc(ep.name) + '</span>' + punkte + '</div>';
+    if (erg.umgehaengt.length) html += '<h3 style="margin:18px 0 8px">Richtig umgehängt</h3><div class="ergebnis-liste">' + erg.umgehaengt.map(function (u) {
+      var w = W[u.id];
+      return '<div class="fehler-eintrag richtig">' + mini(w) + '<div>' + kopf(w) + '<div class="wahl">Hing in Raum ' + E[u.von].nr + ' · jetzt richtig in <span class="korrekt">Raum ' + E[w.epoche].nr + ': ' + esc(E[w.epoche].name) + '</span></div><p>' + esc(w.erklaerung) + '</p></div></div>';
     }).join('') + '</div>';
-    if (erg.fehler.length) {
-      html += '<h3 style="margin:6px 0 10px">Fehlerübersicht mit Erklärungen</h3><div class="fehlerliste">' + erg.fehler.map(function (f) { return eintrag(f.id, f.gewaehlt); }).join('') + '</div>';
-    }
-    html += '<details class="richtige"' + (erg.fehler.length ? '' : ' open') + '><summary>Richtig zugeordnet (' + erg.richtig.length + ') – mit Erklärungen</summary><div class="fehlerliste">' +
-      erg.richtig.map(function (id) { return eintrag(id, null); }).join('') + '</div></details>';
+    if (erg.falsch.length) html += '<h3 style="margin:18px 0 8px">Noch nicht richtig – diese Bilder bleiben markiert</h3><div class="ergebnis-liste">' + erg.falsch.map(function (f) {
+      var w = W[f.id];
+      return '<div class="fehler-eintrag">' + mini(w) + '<div>' + kopf(w) + '<div class="wahl">Deine Wahl: <span class="falsch">Raum ' + E[f.gewaehlt].nr + ': ' + esc(E[f.gewaehlt].name) + '</span> passt nicht.</div>' +
+        '<p>Tipp: Achte auf das Entstehungsjahr (' + esc(w.jahr) + ') und vergleiche Malweise, Farben und Motive mit den Infotafeln.</p></div></div>';
+    }).join('') + '</div>';
+    if (erg.richtigGehangen.length) html += '<h3 style="margin:18px 0 8px">Diese Bilder hingen schon richtig</h3><div class="ergebnis-liste">' + erg.richtigGehangen.map(function (id) {
+      var w = W[id];
+      return '<div class="fehler-eintrag hinweis">' + mini(w) + '<div>' + kopf(w) + '<div class="wahl">Gehört wirklich in <span class="korrekt">Raum ' + E[w.epoche].nr + ': ' + esc(E[w.epoche].name) + '</span> – Markierung entfernt.</div><p>' + esc(w.erklaerung) + '</p></div></div>';
+    }).join('') + '</div>';
     html += '<div class="blatt-fuss" style="padding:16px 0 0;border:0">' +
-      (erg.fehler.length ? '<button type="button" class="knopf primaer" id="ergVerbessern">Fehler verbessern</button>' : '') +
-      '<button type="button" class="knopf" id="ergNeu">Neu beginnen</button><button type="button" class="knopf" id="ergMuseum">Zurück ins Museum</button></div>';
+      (!erg.erfuellt ? '<button type="button" class="knopf primaer" id="ergWeiter">Weiter zuordnen</button>' : '') +
+      '<button type="button" class="knopf" id="ergMuseum">Zurück ins Museum</button></div>';
     $('quizErgebnis').innerHTML = html;
     $('quizErgebnis').scrollTop = 0;
-    $('quizErgebnis').querySelectorAll('[data-mini]').forEach(function (box) { var w = W[box.getAttribute('data-mini')]; self.app.ui.miniBild(box, w, 330); });
-    $('ergPdf').addEventListener('click', function () { self.app.pdfHerunterladen(); });
-    if ($('ergVerbessern')) $('ergVerbessern').addEventListener('click', function () {
-      var z = self.zuordnung(); erg.fehler.forEach(function (f) { delete z[f.id]; }); self.app.speichern(); self.oeffnen();
-      self.app.ui.toast('Die Bilder im falschen Raum liegen jetzt im Depot.');
+    $('quizErgebnis').querySelectorAll('[data-mini]').forEach(function (box) { self.app.ui.miniBild(box, W[box.getAttribute('data-mini')], 330); });
+    if ($('ergPdf')) $('ergPdf').addEventListener('click', function () { self.app.pdfHerunterladen(); });
+    if ($('ergWeiter')) $('ergWeiter').addEventListener('click', function () { self.oeffnen(); });
+    $('ergMuseum').addEventListener('click', function () {
+      // Umgehängte Bilder wandern auch im 3D-Museum in ihren Raum
+      if (self.app.zustand.neuGehaengt) { self.app.zustand.neuGehaengt = false; self.app.speichern(); self.app.ui.toast('Die Bilder werden umgehängt …'); setTimeout(function () { location.reload(); }, 300); return; }
+      self.app.ui.schliesse('quiz');
     });
-    $('ergNeu').addEventListener('click', function () { self.app.zustand.zuordnung = JSON.parse(JSON.stringify(self.app.zustand.haengung || {})); self.app.speichern(); self.oeffnen(); });
-    $('ergUmhaengen').addEventListener('click', function () {
-      self.app.zustand.haengung = JSON.parse(JSON.stringify(self.zuordnung())); self.app.speichern();
-      self.app.ui.toast('Die Bilder werden umgehängt …'); setTimeout(function () { location.reload(); }, 400);
-    });
-    $('ergMuseum').addEventListener('click', function () { self.app.ui.schliesse('quiz'); });
     if (this.app.ui.stapel.indexOf('quiz') < 0) this.app.ui.oeffne('quiz');
-    setTimeout(function () { var b = $('ergPdf'); if (b) b.focus({ preventScroll: true }); }, 60);
   };
 
   KM.Quiz = Quiz;

@@ -279,3 +279,9 @@ body.touch #ladeInfo { bottom: auto; top: calc(96px + var(--sicher-oben)); }
   #dlgWerk .blatt-fuss { flex-wrap: nowrap; gap: 6px; padding: 10px 12px; }
   #dlgWerk .blatt-fuss .knopf { flex: 1; padding: 10px 8px; font-size: 15px; white-space: nowrap; }
 }
+
+/* Mission: Bild als falsch hängend markieren */
+.knopf.markieren[aria-pressed="true"] { background: #b3261e; border-color: #b3261e; color: #fff; }
+.knopf.markieren[aria-pressed="true"]::before { content: "✓ "; }
+.ergebnis-liste { display: grid; gap: 10px; margin: 6px 0 14px; }
+.ergebnis-liste .fehler-eintrag.hinweis { border-left-color: var(--gold); }

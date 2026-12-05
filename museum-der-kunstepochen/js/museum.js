@@ -478,8 +478,20 @@
     this._stele(r, z);
     // Gemälde
     var werke = this.d.werke.filter(function (w) { return KM.raumVon(w) === r.epoche.id; });
-    var waende = [this._wandInfo(r, 'links'), this._wandInfo(r, 'haupt'), this._wandInfo(r, 'rechts')];
-    werke.forEach(function (w, i) { self._gemaelde(w, r, z, waende[i]); });
+    var waende = [this._wandInfo(r, 'haupt'), this._wandInfo(r, 'links'), this._wandInfo(r, 'rechts')];
+    if (werke.length <= 3) waende = [waende[1], waende[0], waende[2]]; // wie bisher: links, Hauptwand, rechts
+    // Beim Umhängen kann ein Raum zwischendurch mehr als drei Bilder haben: Wände teilen sich dann die Plätze
+    var proWand = [0, 0, 0];
+    werke.forEach(function (w, i) { proWand[i % 3]++; });
+    var belegt = [0, 0, 0];
+    werke.forEach(function (w, i) {
+      var k = i % 3, c = proWand[k], j = belegt[k]++, wi = waende[k];
+      if (c > 1) {
+        var teil = wi.laenge / c, off = (j - (c - 1) / 2) * teil;
+        wi = { n: wi.n, r: wi.r, laenge: teil, mitte: [wi.mitte[0] + wi.r[0] * off, wi.mitte[1] + wi.r[2] * off] };
+      }
+      self._gemaelde(w, r, z, wi);
+    });
   };
 
   Museum.prototype._wandInfo = function (r, welche) {
@@ -524,6 +536,7 @@
     g.netze.forEach(function (nz) { e.netzEntfernen(z, nz); }); g.netze = [];
     var h = w.anzeigeHoehe, bw = h * g.asp;
     var maxB = (w.epoche === 'realismus' && g.asp > 2) ? 6.4 : 5.6;
+    maxB = Math.min(maxB, wi.laenge - 1.6);
     if (bw > maxB) { bw = maxB; h = bw / g.asp; }
     var hw = bw / 2, hh = h / 2, cy = Math.max(1.62, 0.8 + hh);
     var stil = w.rahmen, fw = { gold: 0.13, 'schmal-gold': 0.05, fresko: 0.09, holz: 0.06, schwarz: 0.035, ohne: 0, passepartout: 0.03 }[stil] || 0.05;
@@ -839,8 +852,8 @@
     hx.fillStyle = '#1f1b16'; hx.font = '600 68px ' + SERIF; hx.fillText('Lernstation', 70, 140);
     hx.font = '38px ' + SANS; hx.fillStyle = '#3f392f';
     var y = 230;
-    ['1  Besuche alle elf Räume, lies die Infotafeln und finde in jedem Raum das Bild, das nicht passt.', '2  Starte am Terminal die Mission: Häng die Irrläufer in die richtigen Räume.',
-      '3  Lass auswerten: Punktzahl, Fehler und Erklärungen. Danach kannst du die Bilder im Museum umhängen.', '4  Nach der Auswertung ist das PDF mit elf Lernzetteln freigeschaltet.'].forEach(function (t) { y = textBlock(hx, t, 70, y, 880, 52) + 28; });
+    ['1  Besuche alle elf Räume, lies die Infotafeln und finde in jedem Raum das Bild, das nicht passt.', '2  Öffne es (E oder antippen) und markiere es mit „Hängt hier falsch“.',
+      '3  Ordne hier am Terminal deine markierten Bilder den richtigen Räumen zu und lass auswerten.', '4  Hängen alle Bilder richtig, ist das PDF mit elf Lernzetteln freigeschaltet.'].forEach(function (t) { y = textBlock(hx, t, 70, y, 880, 52) + 28; });
     this._tafel(z, hc, [13.88, 2.05, r.zc], [-1, 0, 0], 1.2, 1.2, 'hilfe');
     this.lernzettelCanvas = leinwand(1024, 1024);
     this.lernzettelTafel = this._tafel(z, this.lernzettelCanvas, [r.cx, 2.05, r.z0 + 0.02], [0, 0, 1], 1.0, 1.0, 'lernzettel');
@@ -867,7 +880,7 @@
     x.fillStyle = '#f2c14e'; x.fillRect(64, 420, 600, 110);
     x.fillStyle = '#1c1a16'; x.font = '600 44px ' + SANS; x.fillText('▶  Hier starten', 104, 492);
     x.fillStyle = '#9fb3c6'; x.font = '28px ' + SANS;
-    x.fillText(st.freigeschaltet ? 'Lernzettel bereits freigeschaltet ✓' : 'Nach der Auswertung: Lernzettel-PDF', 64, 590);
+    x.fillText(st.freigeschaltet ? 'Mission erfüllt ✓ Lernzettel freigeschaltet' : 'Mission erfüllt: Lernzettel-PDF', 64, 590);
     if (this.terminal) this._texNeu(this.terminal, c);
   };
   Museum.prototype.zeichneLernzettelTafel = function (frei) {
@@ -876,7 +889,7 @@
     x.fillStyle = '#1f1b16'; x.font = '600 68px ' + SERIF; x.fillText('Lernzettel (PDF)', 70, 150);
     x.font = '130px ' + SANS; x.fillText(frei ? '🔓' : '🔒', 70, 340);
     x.font = '40px ' + SANS; x.fillStyle = '#3f392f';
-    textBlock(x, frei ? 'Freigeschaltet! Antippen oder E, um die elf Lernzettel als PDF herunterzuladen.' : 'Noch gesperrt. Häng zuerst am Terminal die Irrläufer in die richtigen Räume und lass deine Lösung auswerten.', 70, 440, 880, 56);
+    textBlock(x, frei ? 'Freigeschaltet! Antippen oder E, um die elf Lernzettel als PDF herunterzuladen.' : 'Noch gesperrt. Finde und markiere alle Irrläufer und häng sie am Terminal in die richtigen Räume.', 70, 440, 880, 56);
     if (this.lernzettelTafel) this._texNeu(this.lernzettelTafel, c);
   };
   Museum.prototype._texNeu = function (tafel, canvas) {

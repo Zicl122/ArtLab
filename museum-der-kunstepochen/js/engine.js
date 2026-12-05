@@ -209,8 +209,41 @@
   };
 
   /* Textur aus Bild/Canvas. opt.wiederholen: Kachelung; opt.maxGroesse: maximale Kantenlänge (Speicher sparen). */
+  /* Mit engine.spaeter = true wird nur eine leere Textur angelegt und das Hochladen in eine Warteschlange gestellt
+     (abarbeiten() erledigt sie Bild für Bild). So ist das Museum sofort bereit; opt.sofort erzwingt das direkte Hochladen. */
   Engine.prototype.textur = function (quelle, opt) {
     opt = opt || {};
+    var gl = this.gl;
+    if (this.spaeter && !opt.sofort) {
+      var tt = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tt);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([236, 231, 220, 255]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      tt.breite = 1; tt.hoehe = 1; tt.bytes = 4;
+      (this.warteschlange || (this.warteschlange = [])).push({ t: tt, quelle: quelle, opt: opt });
+      return tt;
+    }
+    return this._hochladen(gl.createTexture(), typeof quelle === 'function' ? quelle() : quelle, opt);
+  };
+  Engine.prototype.leereTextur = function (rgb) {
+    var gl = this.gl, t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([rgb[0], rgb[1], rgb[2], 255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    t.breite = 1; t.hoehe = 1; t.bytes = 4;
+    return t;
+  };
+  Engine.prototype.abarbeiten = function (budgetMs) {
+    var q = this.warteschlange, t0 = performance.now();
+    while (q && q.length && performance.now() - t0 < budgetMs) {
+      var j = q.shift();
+      try { this._hochladen(j.t, typeof j.quelle === 'function' ? j.quelle() : j.quelle, j.opt); } catch (err) { console.warn('Textur', err); }
+    }
+    return q ? q.length : 0;
+  };
+  Engine.prototype._hochladen = function (t, quelle, opt) {
     var gl = this.gl, w = quelle.naturalWidth || quelle.width, h = quelle.naturalHeight || quelle.height;
     var max = Math.min(opt.maxGroesse || 2048, this.maxTex);
     var zielW = w, zielH = h, s = Math.min(1, max / Math.max(w, h));
@@ -225,7 +258,6 @@
       cx.drawImage(quelle, 0, 0, zielW, zielH);
       src = c;
     }
-    var t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
@@ -240,7 +272,11 @@
     t.breite = zielW; t.hoehe = zielH; t.bytes = zielW * zielH * 4 * 1.33;
     return t;
   };
-  Engine.prototype.texturLoeschen = function (t) { if (t && t !== this.weiss) this.gl.deleteTexture(t); };
+  Engine.prototype.texturLoeschen = function (t) {
+    if (!t || t === this.weiss) return;
+    if (this.warteschlange) this.warteschlange = this.warteschlange.filter(function (j) { return j.t !== t; });
+    this.gl.deleteTexture(t);
+  };
 
   // ------------------------------------------------------------------ Kamera & Rendern
   Engine.prototype.groesse = function () {

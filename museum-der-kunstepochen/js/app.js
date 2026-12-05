@@ -36,7 +36,7 @@
         self.engine.kamera.yaw = pos ? pos[2] : 0;
         self.engine.kamera.pitch = 0;
         self._startKamera = { pos: self.engine.kamera.pos.slice(), yaw: self.engine.kamera.yaw };
-        self.freischaltungAktualisieren();
+        self.engine.spaeter = true; self.freischaltungAktualisieren(); self.engine.spaeter = false;
         self.engine.rendern();
         status.textContent = pos ? 'Bereit – du machst dort weiter, wo du aufgehört hast.' : 'Bereit.';
         $('btnStart').disabled = false; $('btnStart').focus();
@@ -138,6 +138,7 @@
   App.prototype.schleife = function (t) {
     var self = this;
     var dt = Math.min(0.1, Math.max(0, (t - this._zuletzt) / 1000)); this._zuletzt = t;
+    if (this.engine && this.engine.warteschlange && this.engine.warteschlange.length) this.engine.abarbeiten(this.imMuseum ? 6 : 14);
     if (!this.pausiert && !this.engine.verloren) {
       this.bewegen(dt);
       this._intervall = (this._intervall || 0) + dt;

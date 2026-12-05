@@ -197,17 +197,29 @@
     this.texBelegt = 0; this.laufend = 0;
     this.epochen = {}; var self = this;
     daten.epochen.forEach(function (ep) { self.epochen[ep.id] = ep; });
-    this._texturen(); this._materialien(); this._bauen();
+    this._texturen(); this._materialien();
+    // Schilder, Tafeln und Platzhalter erst nach dem Start hochladen (spart den größten Teil der Aufbauzeit)
+    engine.spaeter = true; this._bauen(); engine.spaeter = false;
   }
 
   Museum.prototype._texturen = function () {
     var e = this.e;
+    // Fertige Bilder laden statt jedes Mal Pixel für Pixel zu berechnen; bis dahin ein passender Farbton.
+    // Klappt das nicht (z. B. direkt von der Festplatte geöffnet), wird wie bisher berechnet.
+    function lade(datei, fabrik, farbe) {
+      var t = e.leereTextur(farbe), opt = { wiederholen: true, sofort: true }, img = new Image();
+      function berechnen() { try { e._hochladen(t, fabrik(), opt); } catch (err) { console.warn(err); } }
+      img.onload = function () { try { e._hochladen(t, img, opt); } catch (err) { berechnen(); } };
+      img.onerror = berechnen;
+      if (location.protocol === 'file:') setTimeout(berechnen, 0); else img.src = 'bilder/texturen/' + datei + '.jpg';
+      return t;
+    }
     this.tex = {
-      parkett: e.textur(texParkett(), { wiederholen: true }),
-      stein: e.textur(texStein(), { wiederholen: true }),
-      putz: e.textur(texPutz(), { wiederholen: true }),
-      holz: e.textur(texHolz(false), { wiederholen: true }),
-      holzDunkel: e.textur(texHolz(true), { wiederholen: true })
+      parkett: lade('parkett', texParkett, [162, 128, 89]),
+      stein: lade('stein', texStein, [205, 198, 183]),
+      putz: lade('putz', texPutz, [242, 237, 231]),
+      holz: lade('holz', function () { return texHolz(false); }, [175, 136, 91]),
+      holzDunkel: lade('holz-dunkel', function () { return texHolz(true); }, [88, 58, 34])
     };
   };
   Museum.prototype._materialien = function () {
@@ -527,7 +539,7 @@
     var p2 = V.add(c, V.add(V.mul(r, hw), V.add(V.mul(up, hh), V.mul(n, d))));
     var p3 = V.add(c, V.add(V.mul(r, -hw), V.add(V.mul(up, hh), V.mul(n, d))));
     bild.quad(p0, p1, p2, p3, n, [0, 0, 1, 0, 1, 1, 0, 1]);
-    if (!g.mat) g.mat = { farbe: [1, 1, 1], tex: this._platzhalterTex(w, KM.hatBild(w) ? 'laden' : w.bild.status), minLicht: 0.22, glanz: 0.05 };
+    if (!g.mat) g.mat = { farbe: [1, 1, 1], tex: KM.hatBild(w) ? this._ladeTex() : this._platzhalterTex(w, w.bild.status), minLicht: 0.22, glanz: 0.05 };
     g.netze.push(e.netz(z, bild, g.mat));
     // Rahmen
     var rb = new KM.Bauer(), hwA = hw + mp, hhA = hh + mp;
@@ -561,6 +573,16 @@
     if (g.schild) this._schildPosition(g);
   };
 
+  /* Ein gemeinsamer, schlichter Platzhalter, solange ein Gemälde noch lädt */
+  Museum.prototype._ladeTex = function () {
+    if (this._ladeTexFertig) return this._ladeTexFertig;
+    var c = leinwand(256, 256), x = c.getContext('2d');
+    var grd = x.createLinearGradient(0, 0, 0, 256); grd.addColorStop(0, '#e9e4da'); grd.addColorStop(1, '#d8d1c3');
+    x.fillStyle = grd; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = '#7d7262'; x.textAlign = 'center'; x.font = '600 20px ' + SANS; x.fillText('Abbildung wird geladen …', 128, 134);
+    this._ladeTexFertig = this.e.textur(c, { sofort: true });
+    return this._ladeTexFertig;
+  };
   Museum.prototype._platzhalterTex = function (w, art) {
     var c = leinwand(512, 512), x = c.getContext('2d');
     var ep = this.epochen[w.epoche];
@@ -579,13 +601,16 @@
   };
 
   Museum.prototype._werkschild = function (g) {
-    var w = g.werk, c = leinwand(512, 256), x = c.getContext('2d');
+    var w = g.werk;
+    g.schildTex = this.e.textur(function () {
+    var c = leinwand(512, 256), x = c.getContext('2d');
     x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 512, 256);
     x.fillStyle = '#1f1b16'; x.font = '600 34px ' + SANS; x.fillText(w.kuenstler, 28, 60);
     x.font = 'italic 34px ' + SERIF; var y = textBlock(x, w.titel, 28, 108, 460, 38, 2);
     x.font = '28px ' + SANS; x.fillStyle = '#4a4339'; x.fillText(w.jahr, 28, y + 6);
     x.font = '22px ' + SANS; x.fillStyle = '#857a68'; x.fillText('Antippen / E: Entdecken & Infos', 28, 232);
-    g.schildTex = this.e.textur(c, {});
+    return c;
+    }, { breite: 512, hoehe: 256 });
     g.schild = true;
     this._schildPosition(g);
   };
@@ -621,7 +646,7 @@
       while (this.texBelegt > this.texBudget * 0.8 && geladen.length) {
         var g = geladen.shift();
         this.texBelegt -= g.tex.bytes; this.e.texturLoeschen(g.tex); g.tex = null;
-        g.mat.tex = g.wartenTex || (g.wartenTex = this._platzhalterTex(g.werk, 'laden')); g.status = 'leer';
+        g.mat.tex = this._ladeTex(); g.status = 'leer';
       }
     }
   };
@@ -632,7 +657,7 @@
       self.laufend--;
       if (!img) { g.status = 'fehler'; g.mat.tex = self._platzhalterTex(g.werk, 'fehler'); if (self.beiBildStatus) self.beiBildStatus(g); return; }
       try {
-        var tex = self.e.textur(img, { maxGroesse: self.texMax });
+        var tex = self.e.textur(img, { maxGroesse: self.texMax, sofort: true });
         g.tex = tex; g.mat.tex = tex; g.status = 'fertig'; self.texBelegt += tex.bytes;
         var asp = img.naturalWidth / img.naturalHeight;
         if (Math.abs(asp - g.asp) / g.asp > 0.035) { g.asp = asp; self._gemaeldeGeometrie(g); self._spotAnpassen(g); }
@@ -657,7 +682,9 @@
 
   // ------------------------------------------------------------------ Infotafel-Stele
   Museum.prototype._stele = function (r, z) {
-    var ep = r.epoche, c = leinwand(512, 1024), x = c.getContext('2d');
+    var ep = r.epoche;
+    var tex = this.e.textur(function () {
+    var c = leinwand(512, 1024), x = c.getContext('2d');
     x.fillStyle = '#f7f4ee'; x.fillRect(0, 0, 512, 1024);
     x.fillStyle = ep.farbe; x.fillRect(0, 0, 512, 150);
     x.fillStyle = '#fff'; x.font = '600 30px ' + SANS; x.fillText('RAUM ' + ep.nr, 36, 62);
@@ -670,7 +697,8 @@
     ep.merkmale.slice(0, 4).forEach(function (m) { x.fillText('•', 36, y); y = textBlock(x, m, 62, y, 414, 29, 2) + 12; });
     x.fillStyle = '#1f1b16'; x.fillRect(36, 930, 440, 2);
     x.font = '600 23px ' + SANS; x.fillText('Antippen / E: ganze Tafel öffnen', 36, 978);
-    var tex = this.e.textur(c, {});
+    return c;
+    }, { breite: 512, hoehe: 1024 });
     // Lage: links vor dem Eingang, schräg zum Eintretenden gedreht
     var ein = r.rein, li = r.links;
     var px = r.tuerX + ein[0] * 2.3 + li[0] * 2.9, pz = r.zc + ein[2] * 2.3 + li[2] * 2.9;
@@ -700,6 +728,7 @@
 
   // ------------------------------------------------------------------ Schilder
   Museum.prototype._raumschild = function (r) {
+    var tex = this.e.textur(function () {
     var c = leinwand(1024, 256), x = c.getContext('2d');
     x.fillStyle = '#2a2724'; x.fillRect(0, 0, 1024, 256);
     x.fillStyle = r.farbe; x.fillRect(0, 0, 230, 256);
@@ -709,13 +738,15 @@
     x.fillText(name, 270, r.epoche ? 128 : 150);
     x.font = '34px ' + SANS; x.fillStyle = '#d8d1c3';
     x.fillText(r.epoche ? r.epoche.zeitKurz : 'Zuordnung · Auswertung · Lernzettel', 272, r.epoche ? 196 : 210);
-    var tex = this.e.textur(c, {});
+    return c;
+    }, { breite: 1024, hoehe: 256 });
     var zf = this.zonen.flur, xs = r.west ? -2.88 : 2.88, n = r.west ? [1, 0, 0] : [-1, 0, 0];
     var b = new KM.Bauer(), y0 = 3.75, y1 = 4.45, z0 = r.zc - 1.4, z1 = r.zc + 1.4;
     if (r.west) b.quad([xs, y0, z1], [xs, y0, z0], [xs, y1, z0], [xs, y1, z1], n, [0, 0, 1, 0, 1, 1, 0, 1]);
     else b.quad([xs, y0, z0], [xs, y0, z1], [xs, y1, z1], [xs, y1, z0], n, [0, 0, 1, 0, 1, 1, 0, 1]);
     this.e.netz(zf, b, { farbe: [1, 1, 1], tex: tex, emissiv: 0.55, minLicht: 0.5 });
     // Fahnenschild (senkrecht zur Wand), von beiden Flurrichtungen lesbar
+    var ftex = this.e.textur(function () {
     var fc = leinwand(1024, 384), fx = fc.getContext('2d');
     fx.fillStyle = '#2a2724'; fx.fillRect(0, 0, 1024, 384);
     fx.fillStyle = r.farbe; fx.fillRect(0, 0, 1024, 26);
@@ -726,7 +757,8 @@
     fx.fillText(r.name, 512, 275);
     fx.font = '38px ' + SANS; fx.fillStyle = '#d8d1c3';
     fx.fillText(r.epoche ? r.epoche.zeitKurz : 'Zuordnung & Lernzettel', 512, 345);
-    var ftex = this.e.textur(fc, {});
+    return fc;
+    }, { breite: 1024, hoehe: 384 });
     var xw = r.west ? -2.9 : 2.9, xa2 = xw + (r.west ? 1.25 : -1.25), zs = r.zc + TB / 2 + 0.55, fy0 = 3.95, fy1 = fy0 + 1.25 * 384 / 1024;
     var fb = new KM.Bauer(), lo = Math.min(xw, xa2), hi = Math.max(xw, xa2);
     fb.quad([lo, fy0, zs + 0.01], [hi, fy0, zs + 0.01], [hi, fy1, zs + 0.01], [lo, fy1, zs + 0.01], [0, 0, 1], [0, 0, 1, 0, 1, 1, 0, 1]);

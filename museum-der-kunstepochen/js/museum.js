@@ -734,7 +734,7 @@
     x.fillStyle = r.farbe; x.fillRect(0, 0, 230, 256);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '600 130px ' + SERIF; x.fillText(r.kurzLabel, 115, 172);
     x.textAlign = 'left'; x.font = '600 70px ' + SERIF;
-    var name = r.name; while (x.measureText(name).width > 740 && x.font) { x.font = '600 ' + (parseInt(x.font.match(/\d+/)[0], 10) - 4) + 'px ' + SERIF; }
+    var name = r.name, fs1 = 70; while (x.measureText(name).width > 740 && fs1 > 30) { fs1 -= 4; x.font = '600 ' + fs1 + 'px ' + SERIF; }
     x.fillText(name, 270, r.epoche ? 128 : 150);
     x.font = '34px ' + SANS; x.fillStyle = '#d8d1c3';
     x.fillText(r.epoche ? r.epoche.zeitKurz : 'Zuordnung · Auswertung · Lernzettel', 272, r.epoche ? 196 : 210);

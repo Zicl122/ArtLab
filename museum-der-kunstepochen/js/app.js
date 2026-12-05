@@ -12,6 +12,10 @@
     this.daten = window.KM_DATEN;
     this.werkNachId = {}; this.daten.werke.forEach(function (w) { self.werkNachId[w.id] = w; });
     this.zustand = this.laden();
+    this.haengungSichern();
+    // Wo hängt ein Werk gerade? (Mission: in jedem Raum hängt anfangs ein Bild aus einer falschen Epoche)
+    KM.raumVon = function (w) { var h = self.zustand.haengung; return (h && h[w.id]) || w.epoche; };
+    KM.aufgeloest = function () { return !!(self.zustand.ausgewertet || self.lehrkraft); };
     this.einstellungen = this.zustand.einstellungen || (this.zustand.einstellungen = { umkehren: false, empf: 1, qualitaet: 'auto' });
     this.lehrkraft = /[?&#]lehrkraft\b/i.test(location.search + location.hash);
     if (this.lehrkraft) { this.zustand.freigeschaltet = true; }
@@ -61,6 +65,24 @@
     try { var s = JSON.parse(localStorage.getItem(SPEICHER) || 'null'); if (s && typeof s === 'object') { s.besucht = s.besucht || {}; return s; } } catch (e) { /* kein Speicher */ }
     return { besucht: {}, zuordnung: {}, gelesen: {}, gesehen: {} };
   };
+  /* Startaufstellung auslosen: aus jedem Raum wandert ein Bild (mit Abbildung) in den nächsten Raum einer
+     zufälligen Runde. So hängt in jedem Raum genau ein Irrläufer, und keiner landet zufällig im richtigen Raum. */
+  App.prototype.haengungSichern = function () {
+    var z = this.zustand, d = this.daten;
+    if (z.haengung && Object.keys(z.haengung).length === d.werke.length && z.startHaengung) return;
+    var h = {}, runde = d.epochen.map(function (e) { return e.id; });
+    d.werke.forEach(function (w) { h[w.id] = w.epoche; });
+    for (var i = runde.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = runde[i]; runde[i] = runde[j]; runde[j] = t; }
+    var wandert = runde.map(function (ep) {
+      var werke = d.werke.filter(function (w) { return w.epoche === ep; });
+      var mitBild = werke.filter(function (w) { return KM.hatBild(w); });
+      var wahl = mitBild.length ? mitBild : werke;
+      return wahl[Math.floor(Math.random() * wahl.length)];
+    });
+    wandert.forEach(function (w, k) { h[w.id] = runde[(k + 1) % runde.length]; });
+    z.haengung = h; z.startHaengung = JSON.parse(JSON.stringify(h)); z.zuordnung = {};
+    this.speichern();
+  };
   App.prototype.speichern = function () {
     if (this.engine && this.imMuseum) { var k = this.engine.kamera; this.zustand.position = [Math.round(k.pos[0] * 100) / 100, Math.round(k.pos[2] * 100) / 100, Math.round(k.yaw * 1000) / 1000]; }
     try { localStorage.setItem(SPEICHER, JSON.stringify(this.zustand)); } catch (e) { /* privater Modus o. Ä. */ }
@@ -86,10 +108,11 @@
       } catch (e) { self.ui.toast('Vollbild wird von diesem Browser nicht unterstützt.'); }
     });
     $('btnReset').addEventListener('click', function () {
-      if (!window.confirm('Besuchte Räume, Zuordnung und Freischaltung wirklich zurücksetzen?')) return;
+      if (!window.confirm('Fortschritt zurücksetzen und neue Irrläufer auslosen? Die Bilder werden dabei neu verteilt.')) return;
       var e = self.einstellungen; self.zustand = { besucht: {}, zuordnung: {}, gelesen: {}, gesehen: {}, einstellungen: e, reihenfolge: self.zustand.reihenfolge };
       if (self.lehrkraft) self.zustand.freigeschaltet = true;
-      self.speichern(); self.freischaltungAktualisieren(); self.ui.toast('Fortschritt zurückgesetzt.');
+      self.haengungSichern(); // neue Irrläufer auslosen
+      self.speichern(); location.reload();
     });
     var opt = this.einstellungen;
     $('optUmkehren').checked = !!opt.umkehren; $('optEmpf').value = opt.empf || 1; $('optQualitaet').value = opt.qualitaet || 'auto';
@@ -227,7 +250,7 @@
     if (!o) return '';
     if (o.typ === 'werk') { var w = this.werkNachId[o.id]; return '„' + w.titel + '“ ansehen'; }
     if (o.typ === 'epoche') return 'Informationstafel öffnen';
-    return { karte: 'Lageplan öffnen', quiz: 'Zuordnung starten', lernzettel: 'Lernzettel', credits: 'Bildnachweise', hilfe: 'Hilfe öffnen' }[o.typ] || 'Öffnen';
+    return { karte: 'Lageplan öffnen', quiz: 'Mission starten', lernzettel: 'Lernzettel', credits: 'Bildnachweise', hilfe: 'Hilfe öffnen' }[o.typ] || 'Öffnen';
   };
   App.prototype._aktionAnzeigen = function () {
     var o = this.blickziel, a = $('aktion'), touch = this.steuerung.touch;
@@ -272,7 +295,7 @@
     else if (o.typ === 'credits') this.ui.nachweiseOeffnen();
     else if (o.typ === 'hilfe') this.ui.oeffne('dlgHilfe');
   };
-  App.prototype.werkGesehen = function (w) { this.zustand.gesehen = this.zustand.gesehen || {}; this.zustand.gesehen[w.id] = 1; if (this.ohne3D) this._ohne3DBesuch(w.epoche); };
+  App.prototype.werkGesehen = function (w) { this.zustand.gesehen = this.zustand.gesehen || {}; this.zustand.gesehen[w.id] = 1; if (this.ohne3D) this._ohne3DBesuch(KM.raumVon(w)); };
   App.prototype.epocheGelesen = function (ep) { this.zustand.gelesen = this.zustand.gelesen || {}; this.zustand.gelesen[ep.id] = 1; if (this.ohne3D) this._ohne3DBesuch(ep.id); this.speichern(); };
   App.prototype._ohne3DBesuch = function (epId) {
     var ep = this.daten.epochen.filter(function (e) { return e.id === epId; })[0];

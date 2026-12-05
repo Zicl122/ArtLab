@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d1a16">
 <meta name="description" content="Begehbares 3D-Kunstmuseum zum Lernen: 11 Räume, 33 Gemälde vom Mittelalter bis zur Gegenwartskunst, Zuordnungsaufgabe und Lernzettel.">
 <title>Museum der Kunstepochen</title>
-<link rel="stylesheet" href="css/museum.css?v=5">
+<link rel="stylesheet" href="css/museum.css?v=7">
 </head>
 <body>
 <canvas id="szene" tabindex="0" aria-label="3D-Ansicht des Museums. Steuerung: W A S D oder Pfeiltasten, Maus ziehen zum Umsehen."></canvas>
@@ -21,7 +21,7 @@
   </div>
   <nav class="hud-knoepfe" aria-label="Museum">
     <button id="btnKarte" type="button" title="Lageplan (Taste M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span class="txt">Lageplan</span></button>
-    <button id="btnQuiz" type="button" title="Zuordnungsaufgabe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 17.5 2.2 2.2L21 15"/></svg><span class="txt">Zuordnung</span></button>
+    <button id="btnQuiz" type="button" title="Mission: Bilder umhängen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 17.5 2.2 2.2L21 15"/></svg><span class="txt">Mission</span></button>
     <button id="btnLernzettel" type="button" title="Lernzettel (PDF)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="txt">Lernzettel</span></button>
     <button id="btnHilfe" type="button" title="Hilfe und Einstellungen (Taste H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.8M12 17.2v.3"/></svg><span class="txt">Hilfe</span></button>
   </nav>
@@ -38,11 +38,11 @@
     <div class="start-titel">
       <div class="vorzeile">Interaktive Lernanwendung · Kunstgeschichte</div>
       <h1 id="startTitel">Museum der Kunstepochen</h1>
-      <p>Ein begehbares 3D-Museum mit elf Räumen und 33 Gemälden – vom Goldgrund des Mittelalters bis zur Gegenwartskunst.</p>
+      <p>Ein begehbares 3D-Museum mit elf Räumen und 33 Gemälden – vom Goldgrund des Mittelalters bis zur Gegenwartskunst. Deine Mission: Bring Ordnung in die Sammlung!</p>
       <ol class="schritte">
-        <li><span class="nr">1</span><span><b>Erkunden</b>Gehe frei durch alle elf Räume. Jede Infotafel erklärt eine Epoche.</span></li>
-        <li><span class="nr">2</span><span><b>Entdecken</b>Tippe ein Gemälde an: Beobachtungsfragen, Informationen und Vergrößerung.</span></li>
-        <li><span class="nr">3</span><span><b>Zuordnen</b>Ordne in der Lernstation alle 33 Gemälde ihren Epochen zu und lass auswerten.</span></li>
+        <li><span class="nr">1</span><span><b>Erkunden</b>Beim Aufhängen ist etwas schiefgegangen: In jedem der elf Räume hängt ein Bild aus einer falschen Epoche.</span></li>
+        <li><span class="nr">2</span><span><b>Irrläufer finden</b>Vergleiche die Gemälde mit der Infotafel des Raums. Welches passt nicht?</span></li>
+        <li><span class="nr">3</span><span><b>Umhängen</b>Häng in der Lernstation jeden Irrläufer in den richtigen Raum und lass auswerten.</span></li>
         <li><span class="nr">4</span><span><b>Lernzettel</b>Nach der Auswertung schaltest du ein PDF mit elf Lernzetteln frei.</span></li>
       </ol>
       <div class="start-aktionen">
@@ -164,19 +164,19 @@
   <div class="blatt">
     <div class="blatt-kopf">
       <div class="titel">
-        <h2 id="quizTitel">Zuordnung: 33 Gemälde – 11 Epochen</h2>
-        <div class="unter quiz-anleitung" id="quizAnleitung">Ziehe jedes Gemälde in die passende Epoche – oder tippe zuerst ein Gemälde und dann eine Epoche an. Jede Epoche hat genau drei Werke.</div>
+        <h2 id="quizTitel">Mission: Häng die Irrläufer richtig auf</h2>
+        <div class="unter quiz-anleitung" id="quizAnleitung">Tippe ein Bild an und dann den Raum, in den es gehört – oder ziehe es dorthin. Jeder Raum braucht am Ende genau drei Bilder seiner Epoche.</div>
       </div>
       <button class="schliessen" type="button" data-schliessen aria-label="Schließen">×</button>
     </div>
     <div id="quizAufgabe" style="display:flex;flex-direction:column;flex:1;min-height:0">
       <div class="quiz-raster">
         <div class="quiz-spalte">
-          <h3><span>Gemälde</span><span class="quiz-zaehler" id="quizZaehler"></span></h3>
-          <div class="pool" id="quizPool" data-ziel="pool" aria-label="Noch nicht zugeordnete Gemälde"></div>
+          <h3><span>Depot</span><span class="quiz-zaehler" id="quizZaehler"></span></h3>
+          <div class="pool" id="quizPool" data-ziel="pool" aria-label="Depot: abgehängte Bilder"></div>
         </div>
         <div class="quiz-spalte">
-          <h3><span>Epochen</span></h3>
+          <h3><span>Räume</span></h3>
           <div class="zonen" id="quizZonen"></div>
         </div>
       </div>
@@ -201,8 +201,8 @@
         <section>
           <h3>So funktioniert das Museum</h3>
           <p>Gehe durch die Eingangshalle in den Flur. Links liegen die Räume 1–6, auf der rechten Seite – vom Flurende zurück – die Räume 7–11. Die erste Tür rechts führt zur <b>Lernstation</b>.</p>
-          <p>In jedem Raum hängen drei Gemälde. Tippe ein Gemälde, sein Schild oder die Infotafel an. Im Tab <b>Entdecken</b> findest du Beobachtungsfragen, im Tab <b>Informationen</b> Fakten und Einordnung.</p>
-          <p>Wenn du alle Räume kennst, starte die <b>Zuordnung</b>. Nach der Auswertung kannst du die Lernzettel als PDF herunterladen.</p>
+          <p>In jedem Raum hängen drei Gemälde, eines davon gehört in eine andere Epoche. Tippe ein Gemälde, sein Schild oder die Infotafel an. Im Tab <b>Entdecken</b> findest du Beobachtungsfragen, im Tab <b>Informationen</b> Fakten. Die Epoche eines Bildes wird erst nach der Auswertung verraten.</p>
+          <p>Wenn du die Irrläufer gefunden hast, starte in der Lernstation die <b>Mission</b> und häng sie in die richtigen Räume. Nach der Auswertung kannst du die Lernzettel als PDF herunterladen.</p>
         </section>
         <section>
           <h3>Einstellungen</h3>
@@ -211,7 +211,7 @@
           <div class="schalter"><label for="optQualitaet">Grafikqualität</label>
             <select id="optQualitaet"><option value="auto">Automatisch</option><option value="hoch">Hoch</option><option value="mittel">Mittel</option><option value="sparsam">Sparsam (ältere Tablets)</option></select></div>
           <div class="schalter"><span>Vollbild</span><button class="knopf" type="button" id="btnVollbild">Vollbild umschalten</button></div>
-          <div class="schalter"><span>Fortschritt (besuchte Räume, Zuordnung)</span><button class="knopf" type="button" id="btnReset">Zurücksetzen</button></div>
+          <div class="schalter"><span>Fortschritt zurücksetzen und neue Irrläufer auslosen</span><button class="knopf" type="button" id="btnReset">Zurücksetzen</button></div>
           <div class="schalter"><span>Quellen und Lizenzen</span><button class="knopf" type="button" id="btnNachweise">Bildnachweise</button></div>
         </section>
       </div>
@@ -232,15 +232,15 @@
 
 <noscript><div style="position:fixed;inset:0;display:grid;place-items:center;background:#1d1a16;color:#fff;font:18px system-ui;padding:20px;text-align:center">Bitte JavaScript aktivieren, um das Museum zu nutzen.</div></noscript>
 
-<script src="js/daten.js?v=5"></script>
-<script src="bilder/bilder-offline.js?v=5"></script>
-<script src="js/lernzettel-pdf.js?v=5"></script>
-<script src="js/engine.js?v=5"></script>
-<script src="js/bilder.js?v=5"></script>
-<script src="js/museum.js?v=5"></script>
-<script src="js/steuerung.js?v=5"></script>
-<script src="js/ui.js?v=5"></script>
-<script src="js/quiz.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/daten.js?v=7"></script>
+<script src="bilder/bilder-offline.js?v=7"></script>
+<script src="js/lernzettel-pdf.js?v=7"></script>
+<script src="js/engine.js?v=7"></script>
+<script src="js/bilder.js?v=7"></script>
+<script src="js/museum.js?v=7"></script>
+<script src="js/steuerung.js?v=7"></script>
+<script src="js/ui.js?v=7"></script>
+<script src="js/quiz.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>

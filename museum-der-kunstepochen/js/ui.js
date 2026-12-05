@@ -39,6 +39,7 @@
     if (!this.stapel.length) this.zuletztFokus = document.activeElement;
     el.hidden = false;
     this.stapel = this.stapel.filter(function (x) { return x !== id; }); this.stapel.push(id);
+    el.style.zIndex = 20 + this.stapel.length; // zuletzt geöffnetes Fenster liegt oben
     document.body.classList.add('dialog-offen');
     this.app.dialogGeoeffnet();
     var f = el.querySelector('[data-schliessen]') || el.querySelector('button');
@@ -92,9 +93,9 @@
   UI.prototype.werkOeffnen = function (werkId, tab) {
     var w = this.app.werkNachId[werkId]; if (!w) return;
     this.aktWerk = w;
-    var ep = this.epochen[w.epoche], el = $('dlgWerk');
-    el.style.setProperty('--c', ep.farbe);
-    $('werkRaum').textContent = 'Raum ' + ep.nr + ' · ' + ep.name; $('werkRaum').style.setProperty('--c', ep.farbe);
+    var ep = this.epochen[w.epoche], raum = this.epochen[KM.raumVon(w)], el = $('dlgWerk'), offen = KM.aufgeloest();
+    el.style.setProperty('--c', raum.farbe);
+    $('werkRaum').textContent = 'Hängt in Raum ' + raum.nr + ' · ' + raum.name; $('werkRaum').style.setProperty('--c', raum.farbe);
     $('werkTitel').textContent = w.titel;
     $('werkUnter').textContent = w.kuenstler + ' · ' + w.jahr;
     // Bild
@@ -121,6 +122,22 @@
       '<div class="wusstest"><b>Schon gewusst?</b>' + esc(e.wusstest) + '</div>';
     // Informationen
     var nachweis = this._nachweisHtml(w);
+    if (!offen) {
+      // Vor der Auswertung keine Epoche verraten: Fakten, die beim Detektivspiel helfen, aber nicht die Lösung
+      $('panelInfo').innerHTML =
+        '<dl class="fakten"><dt>Künstler*in</dt><dd>' + esc(w.kuenstler) + '</dd><dt>Entstehung</dt><dd>' + esc(w.jahr) + '</dd>' +
+        '<dt>Technik</dt><dd>' + esc(w.technik) + '</dd><dt>Standort</dt><dd>' + esc(w.ort) + '</dd>' +
+        '<dt>Epoche</dt><dd><i>Das findest du heraus.</i></dd></dl>' +
+        '<div class="wusstest"><b>Passt dieses Bild in Raum ' + raum.nr + ' (' + esc(raum.name) + ')?</b>Vergleiche Entstehungsjahr, Farben, Motive und Malweise mit der Infotafel des Raums. ' +
+        'Mehr Informationen zur Einordnung gibt es nach der Auswertung in der Lernstation. <button type="button" class="linkknopf" id="zurTafel">Infotafel von Raum ' + raum.nr + ' öffnen</button></div>' +
+        nachweis;
+      var selbst = this;
+      $('zurTafel').addEventListener('click', function () { selbst.epocheOeffnen(raum.id); });
+      this.tab(tab || 'entdecken');
+      this.oeffne('dlgWerk');
+      this.app.werkGesehen(w);
+      return;
+    }
     $('panelInfo').innerHTML =
       '<dl class="fakten"><dt>Künstler*in</dt><dd>' + esc(w.kuenstler) + '</dd><dt>Entstehung</dt><dd>' + esc(w.jahr) + '</dd>' +
       '<dt>Technik</dt><dd>' + esc(w.technik) + '</dd><dt>Standort</dt><dd>' + esc(w.ort) + '</dd>' +
@@ -157,11 +174,12 @@
     $('panelEntdecken').hidden = !ent; $('panelInfo').hidden = ent;
   };
   UI.prototype.werkBlaettern = function (r) {
-    var w = this.aktWerk, liste = this.d.werke, i = liste.indexOf(w);
+    var E = this.epochen, liste = this.d.werke.slice().sort(function (a, b) { return E[KM.raumVon(a)].nr - E[KM.raumVon(b)].nr; });
+    var w = this.aktWerk, i = liste.indexOf(w);
     var n = liste[(i + r + liste.length) % liste.length];
     var tab = this.aktTab;
     this.werkOeffnen(n.id, tab);
-    if (n.epoche !== w.epoche && this.app.imMuseum && !this.app.ohne3D) this.app.zuRaum('raum' + this.epochen[n.epoche].nr, true);
+    if (KM.raumVon(n) !== KM.raumVon(w) && this.app.imMuseum && !this.app.ohne3D) this.app.zuRaum('raum' + this.epochen[KM.raumVon(n)].nr, true);
   };
 
   // ------------------------------------------------------------------ Informationstafel
@@ -172,7 +190,7 @@
     $('epRaum').textContent = 'Raum ' + ep.nr + ' · Informationstafel'; $('epRaum').style.setProperty('--c', ep.farbe);
     $('epTitel').textContent = ep.name;
     $('epZeit').textContent = 'Zeitrahmen: ' + ep.zeitraum;
-    var werke = this.d.werke.filter(function (w) { return w.epoche === epId; });
+    var werke = this.d.werke.filter(function (w) { return KM.raumVon(w) === epId; });
     $('epInhalt').innerHTML =
       '<section><h3>Historischer Hintergrund</h3><p>' + esc(ep.hintergrund) + '</p></section>' +
       '<section><h3>Typische Merkmale</h3><ul>' + ep.merkmale.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></section>' +
@@ -213,15 +231,15 @@
     this.karteZeichnen();
     var besucht = this.app.zustand.besucht;
     $('raumliste').innerHTML = this.d.epochen.map(function (ep) {
-      var werke = self.d.werke.filter(function (w) { return w.epoche === ep.id; });
+      var werke = self.d.werke.filter(function (w) { return KM.raumVon(w) === ep.id; });
       return '<div class="eintrag"><div class="kopfzeile"><span class="raummarke" style="--c:' + ep.farbe + '">Raum ' + ep.nr + '</span><b>' + esc(ep.name) + '</b>' +
         (besucht['raum' + ep.nr] ? '<span class="besucht-mark">✓ besucht</span>' : '') + '</div>' +
         '<div class="werke"><button type="button" data-tafel="' + ep.id + '">Infotafel</button>' +
         (self.app.ohne3D ? '' : '<button type="button" data-gehe="raum' + ep.nr + '">Hingehen</button>') +
         werke.map(function (w) { return '<button type="button" data-werk="' + esc(w.id) + '">' + esc(w.titel) + '</button>'; }).join('') + '</div></div>';
     }).join('') +
-      '<div class="eintrag"><div class="kopfzeile"><span class="raummarke" style="--c:#4a4a4a">Lernstation</span><b>Zuordnung &amp; Lernzettel</b></div><div class="werke">' +
-      (self.app.ohne3D ? '' : '<button type="button" data-gehe="lern">Hingehen</button>') + '<button type="button" data-quiz>Zuordnung starten</button></div></div>';
+      '<div class="eintrag"><div class="kopfzeile"><span class="raummarke" style="--c:#4a4a4a">Lernstation</span><b>Mission &amp; Lernzettel</b></div><div class="werke">' +
+      (self.app.ohne3D ? '' : '<button type="button" data-gehe="lern">Hingehen</button>') + '<button type="button" data-quiz>Mission starten</button></div></div>';
     $('raumliste').querySelectorAll('[data-gehe]').forEach(function (b) { b.addEventListener('click', function () { self.schliesse('dlgKarte'); self.app.zuRaum(b.getAttribute('data-gehe')); }); });
     $('raumliste').querySelectorAll('[data-tafel]').forEach(function (b) { b.addEventListener('click', function () { self.epocheOeffnen(b.getAttribute('data-tafel')); }); });
     $('raumliste').querySelectorAll('[data-werk]').forEach(function (b) { b.addEventListener('click', function () { self.werkOeffnen(b.getAttribute('data-werk')); }); });
@@ -319,7 +337,7 @@
         var b = w.bild, q;
         if (b.status === 'frei') q = b.dateien.map(function (d, i) { return '<a href="' + esc(KM.commons.seite(d)) + '" target="_blank" rel="noopener">' + esc(d) + '</a>' + (i ? ' <small>(Ausweichdatei)</small>' : ''); }).join('<br>');
         else q = (b.links || []).map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join('<br>');
-        return '<tr><td>' + w.nr + '</td><td><b>' + esc(w.kuenstler) + '</b><br>' + esc(w.titel) + ' (' + esc(w.jahr) + ')<br><small>Raum ' + ep[w.epoche].nr + ': ' + esc(ep[w.epoche].name) + '</small></td>' +
+        return '<tr><td>' + w.nr + '</td><td><b>' + esc(w.kuenstler) + '</b><br>' + esc(w.titel) + ' (' + esc(w.jahr) + ')' + (KM.aufgeloest() ? '<br><small>Raum ' + ep[w.epoche].nr + ': ' + esc(ep[w.epoche].name) + '</small>' : '') + '</td>' +
           '<td>' + (b.status === 'frei' ? '<span class="status-ok">eingebunden</span>' : (KM.eigenesBild(w) ? '<span class="status-ok">lokal eingebunden</span>' : '<span class="status-nein">ohne Abbildung</span>')) + '</td>' +
           '<td>' + esc(b.lizenz) + (b.hinweis ? '<br><small>' + esc(b.hinweis) + '</small>' : '') + '<br>' + q + '</td></tr>';
       }).join('') + '</tbody></table>';

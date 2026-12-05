@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bildgestaltungslabor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+/* VOICE everyday, Unterricht EF, ruhig und werkstattartig
+   IDEA der Leuchttisch mit Kontaktabzug und rotem Fettstift, auf dem Fotografen Ausschnitte und Linien anzeichnen
+   PICTURE das Foto selbst, groß auf schwarzem Leuchttisch, mit live gezeichneten Hilfslinien und Markierungen
+   COLOUR weißes Papier, Leuchttisch-Schwarz, Fettstift-Rot als Akzent, Signalgelb für den Goldenen Schnitt
+   TYPE Archivo condensed für Titel, Archivo für Text
+   LAYOUT Titelzeile, darunter Leuchttisch mit Bild links und Werkzeugleiste rechts; Analyse-Reiter und Abgabe als Bänder darunter; Handy gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#efefea);--mute:light-dark(#5b5b57,#a7a7a0);--line:light-dark(#d9d9d4,#34342f);--soft:light-dark(#f3f3f0,#1c1c1a);--red:#e3271b;--yel:#ffc61a;--stage:#0b0b0b;--panel:#1a1a19;--pink:#f2f2ee}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1320px;margin:0 auto}
+h1,h2,h3{font-stretch:78%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;padding-bottom:20px}
+.top h1{font-size:clamp(34px,5vw,50px)}
+.top p{margin:8px 0 0;color:var(--mute);max-width:60ch}
+.load{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+#back{display:inline-flex;align-items:center;text-decoration:none}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+</style>
+<header class="band in top">
+  <div>
+    <h1>Bildgestaltungslabor</h1>
+    <p>Fotografie in der Einführungsphase. Lade ein Foto, leg Hilfslinien darüber, zeichne mit dem Stift, probiere Ausschnitte aus und halte deine Analyse fest.</p>
+  </div>
+  <div class="load">
+    <a class="btn" href="index.html" id="back">← Übersicht</a>
+    <label class="btn pri" for="file" id="loadLbl">Foto wählen oder aufnehmen</label>
+    <input type="file" id="file" accept="image/*">
+    <button class="btn" id="sampleBtn">Beispielbild</button>
+  </div>
+</header>
+
+<style>
+.stage{background:var(--stage);color:var(--pink)}
+.lt{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.wrap{position:relative;display:flex;justify-content:center;align-items:center;min-height:300px}
+#cv{display:block;touch-action:none;box-shadow:0 0 0 10px #000,0 0 0 11px #2c2c2a;border-radius:2px;background:#222}
+.wrap.drop #cv{box-shadow:0 0 0 10px #000,0 0 0 13px var(--red)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;margin-top:22px;font-size:14px;color:#b9b9b2}
+.meta b{color:#fff;font-weight:600}
+.hint{color:var(--yel)}
+.rail{display:grid;gap:14px}
+.box{background:var(--panel);border-radius:10px;padding:14px}
+.box h3{font-size:19px;margin-bottom:10px;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.tg{min-height:40px;padding:7px 12px;border-radius:8px;border:1px solid #3c3c38;background:#232321;color:#e8e8e2;font-size:15px}
+.tg[aria-pressed=true]{background:var(--pink);color:#111;border-color:var(--pink);font-weight:600}
+.tg.warn{color:#ff9a90}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid #232321;padding:0}
+.sw[aria-pressed=true]{border-color:#fff}
+.sl{width:100%;accent-color:var(--red);margin:10px 0 4px}
+.small{font-size:13px;color:#a9a9a2;margin:8px 0 0}
+@media(max-width:900px){.lt{grid-template-columns:minmax(0,1fr)}.rail{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}}
+</style>
+<section class="band stage" aria-label="Leuchttisch">
+  <div class="in lt">
+    <div>
+      <div class="wrap" id="wrap"><canvas id="cv" aria-label="Foto mit Markierungen"></canvas></div>
+      <div class="meta"><span id="info"></span><span id="status" class="hint"></span></div>
+    </div>
+    <div class="rail">
+      <div class="box">
+        <h3>Hilfslinien</h3>
+        <div class="row" id="ovl"></div>
+      </div>
+      <div class="box">
+        <h3>Zeichnen</h3>
+        <div class="row" id="tools"></div>
+        <div class="row" id="cols" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="tg" id="undo">Rückgängig</button>
+          <button class="tg warn" id="clear">Alles löschen</button>
+        </div>
+      </div>
+      <div class="box">
+        <h3>Ausschnitt</h3>
+        <div class="row" id="ratios"></div>
+        <label class="small" for="csize">Größe des Rahmens</label>
+        <input type="range" class="sl" id="csize" min="30" max="100" value="80">
+        <div class="row">
+          <button class="tg" id="cropApply">Ausschnitt übernehmen</button>
+          <button class="tg" id="cropReset">Originalbild</button>
+        </div>
+        <p class="small">Rahmen mit dem Finger verschieben. Beim Übernehmen werden die Markierungen gelöscht.</p>
+      </div>
+      <div class="box">
+        <h3>Sehhilfen</h3>
+        <div class="row" id="aids"></div>
+        <p class="small">Unschärfe zeigt wie beim Blinzeln, wo die großen Hell-Dunkel-Massen liegen.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink);scroll-snap-type:x mandatory}
+.tab{flex:none;scroll-snap-align:start;min-height:48px;padding:10px 16px;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--ink);font-weight:600;font-size:17px;position:relative}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tab .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:7px;vertical-align:middle;visibility:hidden}
+.tab.done .dot{visibility:visible}
+.pane{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);padding-top:28px}
+.pane h2{font-size:clamp(30px,3.6vw,42px);margin-bottom:12px}
+.pane .info{margin:0 0 18px;max-width:58ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.task{background:var(--soft);border-left:4px solid var(--red);padding:14px 16px;border-radius:0 8px 8px 0;margin:0 0 14px;font-weight:500}
+textarea{width:100%;min-height:220px;padding:14px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);line-height:1.5;resize:vertical}
+.cnt{font-size:13px;color:var(--mute);text-align:right;margin-top:4px}
+.navr{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+@media(max-width:760px){.pane{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" aria-label="Analyse">
+  <div class="in">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="pane" id="pane">
+      <div>
+        <h2 id="pH"></h2>
+        <p class="info" id="pInfo"></p>
+        <div class="chips" id="pChips" aria-label="Fachbegriffe, die zutreffen"></div>
+      </div>
+      <div>
+        <p class="task" id="pTask"></p>
+        <label for="pText" class="small" style="color:var(--mute)">Deine Beobachtungen und ihre Wirkung</label>
+        <textarea id="pText" placeholder="Ich beobachte … Das wirkt …"></textarea>
+        <div class="cnt" id="pCnt"></div>
+        <div class="navr"><button class="btn" id="prev">Zurück</button><button class="btn pri" id="next">Weiter</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.out{background:var(--soft);border-top:1px solid var(--line)}
+.og{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.out h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:12px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.f label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.f input{min-height:44px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+#msg{min-height:1.5em;color:var(--red);font-weight:600;margin-top:10px}
+details{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+details li{margin-bottom:6px}
+@media(max-width:760px){.og{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band out" aria-label="Abgabe">
+  <div class="in og">
+    <div>
+      <h2>Analyse sichern</h2>
+      <p style="margin:0;color:var(--mute)">Dein Bild mit allen Linien und deine Texte kannst du speichern. Die Analyse-Datei öffnest du im Browser und druckst sie als PDF.</p>
+      <div class="f">
+        <label>Name<input id="nm" autocomplete="name"></label>
+        <label>Kurs<input id="ks" placeholder="z. B. Kunst EF"></label>
+        <label>Titel des Fotos<input id="tt"></label>
+      </div>
+      <div class="acts">
+        <button class="btn pri" id="savePng" hidden>Bild mit Linien speichern</button>
+        <button class="btn pri" id="saveHtml" hidden>Analyse speichern</button>
+        <button class="btn" id="copy">Text kopieren</button>
+      </div>
+      <div id="msg" role="status"></div>
+    </div>
+    <details>
+      <summary>Hinweise für die Lehrkraft</summary>
+      <ul>
+        <li>Alle Fotos bleiben im Browser des Geräts. Nichts wird hochgeladen. Texte werden nur lokal zwischengespeichert.</li>
+        <li>Das Beispielbild ist gezeichnet und eignet sich zum gemeinsamen Einstieg am Board, etwa für Drittelregel, Horizont und Fluchtpunkt.</li>
+        <li>Einsatzideen sind eigene Fotos vom Schulgelände, Analyse eines gemeinfreien Werks oder der Vergleich zweier Ausschnitte desselben Motivs.</li>
+        <li>Bei fremden Fotos Bildrechte und das Recht am eigenen Bild abgebildeter Personen besprechen.</li>
+        <li>Die Reiter folgen einer Analyse von der Beschreibung der Gestaltungsmittel zur Deutung. Die roten Punkte zeigen bearbeitete Reiter.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
+
+/* ---------- Beispielbild ---------- */
+function sample(){
+  const c=document.createElement('canvas');c.width=1500;c.height=1000;const g=c.getContext('2d');
+  let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+  let gr=g.createLinearGradient(0,0,0,650);gr.addColorStop(0,'#3d5c9e');gr.addColorStop(.7,'#e9a46b');gr.addColorStop(1,'#f6d39a');g.fillStyle=gr;g.fillRect(0,0,1500,650);
+  const sun=g.createRadialGradient(1040,560,10,1040,560,220);sun.addColorStop(0,'rgba(255,244,210,1)');sun.addColorStop(.25,'rgba(255,220,150,.8)');sun.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=sun;g.fillRect(0,0,1500,1000);
+  g.fillStyle='#6d6a8a';g.beginPath();g.moveTo(0,650);for(let x=0;x<=1500;x+=50)g.lineTo(x,600-Math.sin(x/230)*40-r()*12);g.lineTo(1500,650);g.fill();
+  gr=g.createLinearGradient(0,650,0,1000);gr.addColorStop(0,'#8b8a3e');gr.addColorStop(1,'#3e4a1f');g.fillStyle=gr;g.fillRect(0,650,1500,350);
+  for(let i=0;i<700;i++){const y=650+r()**1.6*350,x=r()*1500;g.strokeStyle='rgba(30,40,10,.35)';g.lineWidth=1+(y-650)/120;g.beginPath();g.moveTo(x,y);g.lineTo(x+2,y-4-(y-650)/30);g.stroke()}
+  g.fillStyle='#c9a77a';g.beginPath();g.moveTo(1030,650);g.lineTo(1050,650);g.lineTo(1340,1000);g.lineTo(620,1000);g.fill();
+  g.strokeStyle='rgba(90,70,40,.5)';g.lineWidth=3;g.beginPath();g.moveTo(1040,650);g.lineTo(980,1000);g.stroke();
+  g.fillStyle='#2b2418';g.beginPath();g.moveTo(492,665);g.lineTo(506,665);g.lineTo(520,395);g.lineTo(482,395);g.fill();
+  g.strokeStyle='#2b2418';g.lineWidth=9;g.beginPath();g.moveTo(500,470);g.lineTo(430,400);g.moveTo(503,440);g.lineTo(575,370);g.stroke();
+  for(let i=0;i<46;i++){const a=r()*Math.PI*2,d=r()*130;g.fillStyle=`rgba(${30+r()*25|0},${42+r()*25|0},${20+r()*12|0},.9)`;g.beginPath();g.arc(500+Math.cos(a)*d*1.2,330+Math.sin(a)*d*.75,40+r()*35,0,7);g.fill()}
+  g.fillStyle='rgba(40,30,20,.35)';g.beginPath();g.ellipse(430,672,120,10,0,0,7);g.fill();
+  g.strokeStyle='#2b2b33';g.lineWidth=3;for(let i=0;i<4;i++){const x=1180+i*44,y=250+(i%2)*26;g.beginPath();g.moveTo(x-14,y-6);g.quadraticCurveTo(x-6,y-12,x,y);g.quadraticCurveTo(x+6,y-12,x+14,y-6);g.stroke()}
+  return c;
+}
+
+/* ---------- Zustand ---------- */
+let orig=sample(),cur=orig,marks=[],draft=null,showOrig=false;
+const ov={third:true,gold:false,spiral:false,diag:false,center:false,grid:false};let spin=0;
+const aid={gray:false,blur:false,mirror:false};
+let tool='arrow',col='#e3271b',crop=null,ratio='orig';
+const OV=[['third','Drittel'],['gold','Goldener Schnitt'],['spiral','Spirale'],['diag','Diagonalen'],['center','Mittelachsen'],['grid','Raster']];
+const TOOLS=[['arrow','Blickpfeil'],['line','Linie'],['flucht','Fluchtlinie'],['circle','Kreis'],['rect','Rechteck'],['num','Nummer']];
+const COLS=['#e3271b','#ffc61a','#ffffff','#22b8f0'];
+const RAT=[['orig','Original',0],['1:1','1:1',1],['4:5','4:5 hoch',.8],['3:2','3:2 quer',1.5],['2:3','2:3 hoch',2/3],['16:9','16:9',16/9]];
+const AIDS=[['gray','Graustufen'],['blur','Unschärfe'],['mirror','Spiegeln'],['cmp','Vorher zeigen']];
+
+/* ---------- Werkzeugleisten ---------- */
+function bar(id,list,on,click){$(id).innerHTML=list.map(([k,l])=>`<button class="tg" data-k="${k}" aria-pressed="${on(k)}">${l}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){click(b.dataset.k);bars();draw()}}}
+function bars(){
+  bar('ovl',OV,k=>ov[k],k=>{if(k==='spiral'&&ov.spiral){spin=(spin+1)%4;if(spin===0)ov.spiral=false}else ov[k]=!ov[k]});
+  bar('tools',TOOLS,k=>tool===k&&!crop,k=>{tool=k;crop=null});
+  $('cols').innerHTML=COLS.map(c=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="Farbe ${c}" aria-pressed="${c===col}"></button>`).join('');
+  bar('ratios',RAT,k=>!!crop&&ratio===k,k=>{ratio=k;startCrop()});
+  bar('aids',AIDS,k=>k==='cmp'?showOrig:aid[k],k=>{if(k==='cmp')showOrig=!showOrig;else aid[k]=!aid[k]});
+  const sp=$('ovl').querySelector('[data-k=spiral]');if(sp&&ov.spiral)sp.textContent='Spirale drehen';
+}
+$('cols').onclick=e=>{const b=e.target.closest('button');if(b){col=b.dataset.c;bars()}};
+
+/* ---------- Größe ---------- */
+let W=0,H=0;
+function fit(){
+  const aw=wrap.clientWidth-24,mh=Math.min(innerHeight*.72,780),a=cur.width/cur.height;
+  let w=aw,h=w/a;if(h>mh){h=mh;w=h*a}
+  W=Math.round(w);H=Math.round(h);const d=devicePixelRatio||1;
+  cv.style.width=W+'px';cv.style.height=H+'px';cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  draw();
+}
+const ro=new ResizeObserver(fit);ro.observe(wrap);
+
+/* ---------- Sehhilfen ---------- */
+const grays=new WeakMap();
+function grayOf(c){if(grays.has(c))return grays.get(c);const g=document.createElement('canvas');g.width=c.width;g.height=c.height;const x=g.getContext('2d');x.drawImage(c,0,0);
+  const im=x.getImageData(0,0,g.width,g.height),p=im.data;for(let i=0;i<p.length;i+=4){const v=.299*p[i]+.587*p[i+1]+.114*p[i+2];p[i]=p[i+1]=p[i+2]=v}x.putImageData(im,0,0);grays.set(c,g);return g}
+function base(g,w,h,src){
+  let s=aid.gray?grayOf(src):src;
+  if(aid.blur){const t=document.createElement('canvas');t.width=Math.max(8,w/45|0);t.height=Math.max(6,h/45|0);const tx=t.getContext('2d');tx.imageSmoothingQuality='high';tx.drawImage(s,0,0,t.width,t.height);s=t}
+  g.save();if(aid.mirror){g.translate(w,0);g.scale(-1,1)}g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(s,0,0,w,h);g.restore();
+}
+
+/* ---------- Zeichnen ---------- */
+function ln(g,a,b,c,d){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
+function guides(g,w,h,lw){
+  g.save();g.setLineDash([]);
+  const L=(col2,dash,f)=>{g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=lw*1.9;g.setLineDash(dash);f();g.strokeStyle=col2;g.lineWidth=lw*.8;f()};
+  if(ov.grid)L('rgba(255,255,255,.55)',[],()=>{for(let i=1;i<6;i++){ln(g,w*i/6,0,w*i/6,h);ln(g,0,h*i/6,w,h*i/6)}});
+  if(ov.center)L('rgba(255,255,255,.9)',[lw*4,lw*3],()=>{ln(g,w/2,0,w/2,h);ln(g,0,h/2,w,h/2)});
+  if(ov.diag)L('#22b8f0',[],()=>{ln(g,0,0,w,h);ln(g,w,0,0,h)});
+  if(ov.third)L('#ffffff',[],()=>{for(const f of [1/3,2/3]){ln(g,w*f,0,w*f,h);ln(g,0,h*f,w,h*f)}});
+  if(ov.gold)L('#ffc61a',[lw*5,lw*3],()=>{for(const f of [.382,.618]){ln(g,w*f,0,w*f,h);ln(g,0,h*f,w,h*f)}});
+  if(ov.spiral)L('#ffc61a',[],()=>{
+    g.save();if(spin===1||spin===2){g.translate(w,0);g.scale(-1,1)}if(spin===2||spin===3){g.translate(0,h);g.scale(1,-1)}
+    let x=0,y=0,a=w,b=h;const P=Math.PI;g.beginPath();
+    for(let i=0;i<10;i++){const d=i%4;
+      if(d===0){const q=a*.618;g.ellipse(x+q,y+b,q,b,0,P,1.5*P);x+=q;a-=q}
+      else if(d===1){const q=b*.618;g.ellipse(x,y+q,a,q,0,1.5*P,2*P);y+=q;b-=q}
+      else if(d===2){const q=a*.618;g.ellipse(x+a-q,y,q,b,0,0,.5*P);a-=q}
+      else{const q=b*.618;g.ellipse(x+a,y+b-q,a,q,0,.5*P,P);b-=q}}
+    g.stroke();g.restore()});
+  g.restore();
+}
+function inter(p,q){const [x1,y1,x2,y2]=p,[x3,y3,x4,y4]=q,d=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(d)<1e-9)return null;const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/d;return [x1+t*(x2-x1),y1+t*(y2-y1)]}
+function marksDraw(g,w,h,lw){
+  const all=draft?[...marks,draft]:marks;let n=0;const fl=[];
+  g.lineCap='round';g.lineJoin='round';
+  for(const m of all){
+    const ax=m.a[0]*w,ay=m.a[1]*h,bx=m.b[0]*w,by=m.b[1]*h;
+    g.strokeStyle=m.c;g.fillStyle=m.c;g.lineWidth=lw*2.2;g.setLineDash([]);
+    g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=lw*2;
+    if(m.t==='line')ln(g,ax,ay,bx,by);
+    else if(m.t==='arrow'){ln(g,ax,ay,bx,by);const an=Math.atan2(by-ay,bx-ax),k=lw*9;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-k*Math.cos(an-.45),by-k*Math.sin(an-.45));g.lineTo(bx-k*Math.cos(an+.45),by-k*Math.sin(an+.45));g.closePath();g.fill()}
+    else if(m.t==='flucht'){const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1,e=(w+h)*3/L;g.lineWidth=lw*1.4;g.setLineDash([lw*6,lw*4]);ln(g,ax-dx*e,ay-dy*e,bx+dx*e,by+dy*e);g.setLineDash([]);g.lineWidth=lw*2.6;ln(g,ax,ay,bx,by);fl.push([ax,ay,bx,by,m.c])}
+    else if(m.t==='circle'){g.beginPath();g.arc(ax,ay,Math.hypot(bx-ax,by-ay),0,7);g.stroke()}
+    else if(m.t==='rect'){g.strokeRect(Math.min(ax,bx),Math.min(ay,by),Math.abs(bx-ax),Math.abs(by-ay))}
+    else if(m.t==='num'){n++;const r=lw*9;g.beginPath();g.arc(ax,ay,r,0,7);g.fill();g.shadowBlur=0;g.fillStyle=m.c==='#ffffff'||m.c==='#ffc61a'?'#111':'#fff';g.font=`700 ${r*1.15}px Archivo,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(n,ax,ay+r*.05)}
+    g.shadowBlur=0;
+  }
+  for(let i=0;i<fl.length;i++)for(let j=i+1;j<fl.length;j++){const p=inter(fl[i],fl[j]);if(p&&p[0]>-1&&p[0]<w+1&&p[1]>-1&&p[1]<h+1){g.setLineDash([]);g.lineWidth=lw*1.6;g.strokeStyle='#fff';g.fillStyle='rgba(227,39,27,.9)';g.beginPath();g.arc(p[0],p[1],lw*6,0,7);g.fill();g.stroke()}}
+}
+function cropRect(){const r=ratio==='orig'?cur.width/cur.height:RAT.find(x=>x[0]===ratio)[2];const s=$('csize').value/100;
+  const iw=cur.width,ih=cur.height;let mw=Math.min(iw,ih*r);const w=mw*s,h=w/r;
+  let cx=Math.min(Math.max(crop.cx*iw,w/2),iw-w/2),cy=Math.min(Math.max(crop.cy*ih,h/2),ih-h/2);crop.cx=cx/iw;crop.cy=cy/ih;
+  return [(cx-w/2)/iw,(cy-h/2)/ih,w/iw,h/ih]}
+function scene(g,w,h,live){
+  g.clearRect(0,0,w,h);
+  if(live&&showOrig){base(g,w,h,orig===cur?orig:cur);if(orig!==cur){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,w,h);const a=orig.width/orig.height;let ww=w,hh=w/a;if(hh>h){hh=h;ww=h*a}g.drawImage(orig,(w-ww)/2,(h-hh)/2,ww,hh)}return}
+  const lw=Math.max(1.2,w/520);
+  base(g,w,h,cur);guides(g,w,h,lw);marksDraw(g,w,h,lw);
+  if(live&&crop){const [x,y,cw,ch]=cropRect();g.fillStyle='rgba(0,0,0,.62)';g.beginPath();g.rect(0,0,w,h);g.rect(x*w+cw*w,y*h,-cw*w,ch*h);g.fill('evenodd');
+    g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([]);g.strokeRect(x*w,y*h,cw*w,ch*h);g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1;for(const f of [1/3,2/3]){ln(g,(x+cw*f)*w,y*h,(x+cw*f)*w,(y+ch)*h);ln(g,x*w,(y+ch*f)*h,(x+cw)*w,(y+ch*f)*h)}}
+}
+function ratioName(w,h){const r=w/h,c=[[1,'1:1'],[4/3,'4:3'],[3/2,'3:2'],[16/9,'16:9'],[5/4,'5:4'],[3/4,'3:4'],[2/3,'2:3'],[4/5,'4:5'],[9/16,'9:16']];for(const [v,n] of c)if(Math.abs(r-v)<.02)return n;return r.toFixed(2)+':1'}
+function draw(){
+  if(!W)return;scene(ctx,W,H,true);
+  $('info').innerHTML=`<b>${cur.width} × ${cur.height} px</b> · Seitenverhältnis ${ratioName(cur.width,cur.height)} · ${cur.width>=cur.height?(cur.width===cur.height?'Quadrat':'Querformat'):'Hochformat'}${cur!==orig?' · zugeschnitten':''}`;
+  $('status').textContent=showOrig?'Vorher-Ansicht, Markierungen ausgeblendet':crop?'Rahmen verschieben, dann übernehmen':TOOLS.find(t=>t[0]===tool)[1]+' aktiv. Im Bild ziehen'+(tool==='num'?' oder tippen':'');
+}
+
+/* ---------- Zeiger ---------- */
+let drag=null;
+const pos=e=>{const r=cv.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]};
+cv.addEventListener('pointerdown',e=>{if(showOrig)return;cv.setPointerCapture(e.pointerId);const p=pos(e);
+  if(crop){drag={p,cx:crop.cx,cy:crop.cy};return}
+  if(tool==='num'){marks.push({t:'num',a:p,b:p,c:col});draw();return}
+  draft={t:tool,a:p,b:p,c:col};draw()});
+cv.addEventListener('pointermove',e=>{const p=pos(e);
+  if(crop&&drag){crop.cx=drag.cx+p[0]-drag.p[0];crop.cy=drag.cy+p[1]-drag.p[1];draw();return}
+  if(draft){draft.b=p;draw()}});
+const up=()=>{drag=null;if(draft){const d=Math.hypot(draft.b[0]-draft.a[0],draft.b[1]-draft.a[1]);if(d>.012)marks.push(draft);draft=null;draw()}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+$('undo').onclick=()=>{marks.pop();draw()};
+$('clear').onclick=()=>{marks=[];draw()};
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName)){e.preventDefault();marks.pop();draw()}});
+
+/* ---------- Ausschnitt ---------- */
+function startCrop(){crop={cx:.5,cy:.5};showOrig=false}
+$('csize').oninput=()=>{if(!crop){startCrop();bars()}draw()};
+$('cropApply').onclick=()=>{if(!crop){startCrop();bars();draw();return}const [x,y,w,h]=cropRect();const c=document.createElement('canvas');c.width=Math.round(w*cur.width);c.height=Math.round(h*cur.height);
+  c.getContext('2d').drawImage(cur,x*cur.width,y*cur.height,c.width,c.height,0,0,c.width,c.height);cur=c;marks=[];crop=null;bars();fit()};
+$('cropReset').onclick=()=>{cur=orig;marks=[];crop=null;bars();fit()};
+
+/* ---------- Laden ---------- */
+function useImage(img){const m=2400,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  orig=cur=c;marks=[];crop=null;showOrig=false;bars();fit();say('')}
+function loadFile(f){if(!f||!/^image\//.test(f.type)){say('Bitte eine Bilddatei wählen.');return}const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{useImage(im);URL.revokeObjectURL(u)};im.onerror=()=>say('Dieses Bildformat kann der Browser nicht öffnen. Versuche JPG oder PNG.');im.src=u}
+$('file').onchange=e=>loadFile(e.target.files[0]);
+$('sampleBtn').onclick=()=>{orig=cur=sample();marks=[];crop=null;bars();fit()};
+wrap.addEventListener('dragover',e=>{e.preventDefault();wrap.classList.add('drop')});
+wrap.addEventListener('dragleave',()=>wrap.classList.remove('drop'));
+wrap.addEventListener('drop',e=>{e.preventDefault();wrap.classList.remove('drop');loadFile(e.dataTransfer.files[0])});
+
+/* ---------- Analyse ---------- */
+const T=[
+{id:'aus',n:'Ausschnitt',i:'Der Ausschnitt entscheidet, was ins Bild kommt und was draußen bleibt. Die Einstellungsgröße beschreibt, wie groß das Motiv im Bildfeld erscheint. Auch das Format lenkt die Wirkung.',c:['Weit','Totale','Halbtotale','Amerikanisch','Halbnah','Nah','Groß','Detail','Hochformat','Querformat','Quadrat','Anschnitt'],t:'Bestimme Einstellungsgröße und Format. Probiere mit dem Ausschnitt-Werkzeug zwei andere Formate aus. Was verändert sich an Wirkung und Aussage?'},
+{id:'pers',n:'Standpunkt',i:'Von wo aus wurde fotografiert? Kamerahöhe und Blickwinkel bestimmen, ob wir auf etwas herabsehen, ihm auf Augenhöhe begegnen oder zu ihm aufschauen. Fluchtlinien zeigen, wie Raumtiefe entsteht.',c:['Vogelperspektive','Aufsicht','Normalsicht','Untersicht','Froschperspektive','Zentralperspektive','Übereck','Starke Raumtiefe','Flächige Wirkung'],t:'Zeichne mit der Fluchtlinie mindestens zwei Kanten nach. Wo liegt der Fluchtpunkt, und auf welcher Höhe stand die Kamera? Wie wirkt das Motiv dadurch?'},
+{id:'komp',n:'Komposition',i:'Komposition ist die Ordnung der Bildelemente in der Fläche. Drittelregel und Goldener Schnitt sind Werkzeuge zum Prüfen, keine Gesetze. Spannend wird es oft dort, wo ein Foto bewusst davon abweicht.',c:['Drittelregel','Goldener Schnitt','Zentralkomposition','Symmetrie','Asymmetrie','Diagonale','Führungslinie','Rahmung','Wiederholung','Leerraum','Vordergrund','Bildgewicht'],t:'Blende Hilfslinien ein und umkreise das Hauptmotiv. Zeichne mit Blickpfeilen, wie dein Blick durchs Bild wandert. Wo liegt das Bildgewicht?'},
+{id:'licht',n:'Licht',i:'Licht modelliert Formen, erzeugt Stimmung und lenkt den Blick. Wichtig sind Richtung, Qualität und die Verteilung von Hell und Dunkel. In Graustufen siehst du die Tonwerte ohne Ablenkung durch Farbe.',c:['Frontlicht','Seitenlicht','Gegenlicht','Oberlicht','Streiflicht','Hartes Licht','Weiches Licht','Schlagschatten','High-Key','Low-Key','Hell-Dunkel-Kontrast','Silhouette'],t:'Schalte Graustufen ein. Woher kommt das Licht? Zeichne die Lichtrichtung mit einem Pfeil ein und beschreibe, was das Licht betont und was im Dunkeln bleibt.'},
+{id:'schaerfe',n:'Schärfe',i:'Schärfe ist ein Mittel der Auswahl. Geringe Schärfentiefe löst das Motiv vom Hintergrund, große Schärfentiefe zeigt alles gleich wichtig. Bewegung kann eingefroren oder als Unschärfe sichtbar werden.',c:['Große Schärfentiefe','Geringe Schärfentiefe','Selektive Schärfe','Unscharfer Vordergrund','Bewegungsunschärfe','Eingefrorene Bewegung','Mitzieher'],t:'Umrande mit dem Rechteck den schärfsten Bereich. Wie steuert die Schärfe deine Aufmerksamkeit? Vermute, mit welcher Blende und Belichtungszeit das Bild entstanden ist.'},
+{id:'farbe',n:'Farbe',i:'Farben wirken über Kontraste und Beziehungen. Achte darauf, welche Farbe dominiert, wo ein Akzent sitzt und ob das Bild eher warm, kalt, bunt oder zurückgenommen ist.',c:['Warm','Kalt','Kalt-Warm-Kontrast','Komplementärkontrast','Hell-Dunkel-Kontrast','Gesättigt','Gedeckt','Monochrom','Farbakzent','Schwarzweiß'],t:'Markiere mit Nummern die wichtigsten Farbflächen und einen möglichen Farbakzent. Welche Stimmung entsteht durch die Farbigkeit?'},
+{id:'deut',n:'Deutung',i:'Jetzt führst du zusammen. Wie wirken die Gestaltungsmittel zusammen, und was zeigt das Foto über sein Motiv hinaus? Begründe deine Deutung mit deinen Beobachtungen.',c:['Dokumentarisch','Inszeniert','Sachlich','Emotional','Ruhig','Dynamisch','Distanziert','Intim','Rätselhaft','Ironisch'],t:'Formuliere eine Deutung in mehreren Sätzen. Beziehe dich auf mindestens drei Gestaltungsmittel aus den anderen Reitern.'}];
+const KEY='bildlabor-v1';let A={};try{A=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+A.tx=A.tx||{};A.ch=A.ch||{};let cur_t=0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}};
+const done=t=>(A.tx[t.id]||'').trim().length>20||(A.ch[t.id]||[]).length>0;
+function tabs(){$('tabs').innerHTML=T.map((t,i)=>`<button class="tab${done(t)?' done':''}" role="tab" aria-selected="${i===cur_t}" data-i="${i}">${t.n}<span class="dot"></span></button>`).join('')}
+function pane(){const t=T[cur_t],sel=A.ch[t.id]||[];
+  $('pH').textContent=t.n;$('pInfo').textContent=t.i;$('pTask').textContent=t.t;
+  $('pChips').innerHTML=t.c.map(c=>`<button class="chip" aria-pressed="${sel.includes(c)}">${esc(c)}</button>`).join('');
+  $('pText').value=A.tx[t.id]||'';cnt();$('prev').disabled=cur_t===0;$('next').textContent=cur_t===T.length-1?'Zum Sichern':'Weiter';tabs()}
+function cnt(){const w=($('pText').value.match(/\S+/g)||[]).length;$('pCnt').textContent=w+(w===1?' Wort':' Wörter')}
+$('tabs').onclick=e=>{const b=e.target.closest('.tab');if(b){cur_t=+b.dataset.i;pane()}};
+$('pChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=T[cur_t].id,s=A.ch[id]=A.ch[id]||[],v=b.textContent;const k=s.indexOf(v);k<0?s.push(v):s.splice(k,1);b.setAttribute('aria-pressed',k<0);save();tabs()};
+$('pText').oninput=()=>{A.tx[T[cur_t].id]=$('pText').value;save();cnt();tabs()};
+$('prev').onclick=()=>{if(cur_t>0){cur_t--;pane()}};
+$('next').onclick=()=>{if(cur_t<T.length-1){cur_t++;pane();$('tabs').scrollIntoView({block:'nearest'})}else $('nm').focus()};
+for(const k of ['nm','ks','tt']){$(k).value=A[k]||'';$(k).oninput=()=>{A[k]=$(k).value;save()}}
+
+/* ---------- Sichern ---------- */
+const say=m=>{$('msg').textContent=m};
+function shot(type,q){const c=document.createElement('canvas');c.width=cur.width;c.height=cur.height;const s=crop,o=showOrig;crop=null;showOrig=false;scene(c.getContext('2d'),c.width,c.height,false);crop=s;showOrig=o;return type?c.toDataURL(type,q):c}
+const fname=s=>(s||'').trim().replace(/[^\p{L}\p{N} _.-]/gu,'').replace(/\s+/g,' ').slice(0,40)||'Bildanalyse';
+function plain(){const d=new Date().toLocaleDateString('de-DE');let s=`Bildanalyse${A.tt?' „'+A.tt+'“':''}\n${[A.nm,A.ks,d].filter(Boolean).join(', ')}\n`;
+  for(const t of T){const c=A.ch[t.id]||[],x=(A.tx[t.id]||'').trim();if(!c.length&&!x)continue;s+=`\n${t.n}\n`;if(c.length)s+=`Fachbegriffe ${c.join(', ')}\n`;if(x)s+=x+'\n'}return s}
+let dl=null;
+const inClaude=!!(window.claude&&window.claude.use);
+if(!inClaude){$('savePng').hidden=false;$('saveHtml').hidden=false}
+else{try{window.claude.use('downloads').then(d=>{dl=d;if(d){$('savePng').hidden=false;$('saveHtml').hidden=false}}).catch(()=>{})}catch(e){}}
+async function give(filename,data){
+  if(!dl){try{const b=data instanceof Blob?data:new Blob([data],{type:'text/html'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say('Datei wird gespeichert.')}catch(e){say('Speichern geht hier nicht. Nutze „Text kopieren“.')}return}
+  try{await dl.save({filename,data});say('Gespeichert.')}catch(e){say(e&&e.code==='declined'?'Speichern abgebrochen.':'Speichern geht hier gerade nicht. Nutze „Text kopieren“.')}}
+$('savePng').onclick=()=>{shot().toBlob(b=>b?give(fname(A.tt||A.nm)+'.png',b):say('Bild konnte nicht erzeugt werden.'),'image/png')};
+$('saveHtml').onclick=()=>{const img=shot('image/jpeg',.88),d=new Date().toLocaleDateString('de-DE');
+  const sec=T.map(t=>{const c=A.ch[t.id]||[],x=(A.tx[t.id]||'').trim();if(!c.length&&!x)return'';return`<h2>${t.n}</h2>${c.length?`<p class="c">${c.map(esc).join(' · ')}</p>`:''}${x?x.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join(''):''}`}).join('');
+  const h=`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bildanalyse ${esc(A.nm||'')}</title><style>body{font:16px/1.55 Arial,sans-serif;max-width:780px;margin:32px auto;padding:0 20px;color:#111}h1{font-size:30px;margin:0}h2{font-size:19px;margin:26px 0 6px;border-bottom:2px solid #e3271b;padding-bottom:3px}.m{color:#555;margin:4px 0 18px}img{max-width:100%;display:block;border:1px solid #ccc}.c{color:#b31d13;font-weight:600}h2,img{break-after:avoid}@media print{body{margin:0}}</style></head><body><h1>Bildanalyse${A.tt?' „'+esc(A.tt)+'“':''}</h1><p class="m">${esc([A.nm,A.ks,d].filter(Boolean).join(', '))}</p><img src="${img}" alt="Analysiertes Foto mit Markierungen">${sec||'<p>Noch keine Analyse eingetragen.</p>'}</body></html>`;
+  give(fname('Bildanalyse '+(A.nm||''))+'.html',h)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(plain());say('Text kopiert. Du kannst ihn zum Beispiel in ein Dokument einfügen.')}catch(e){say('Kopieren wurde vom Browser blockiert.')}};
+
+bars();pane();fit();
+}
+</script>
+</body>
+</html>

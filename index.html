@@ -458,6 +458,7 @@ const PROJEKTE = [
   },
   {
     titel: "Adventstürchen für das Kollegium",
+    versteckt: true,   // erst nach dem 16. Dezember zeigen, dann diese Zeile löschen
     text: "Ein digitales Türchen als Dankeschön an Sekretariat, Hausmeister, Schulleitung und Schulsozialarbeit. Eine Schneekugel zum Schütteln mit Figuren, Glockenspiel und Sternesammeln. Schule und Namen sind erfunden.",
     seite: "adventstuerchen.html",
     fach: "playground",
@@ -478,6 +479,7 @@ const imNetz = location.protocol === "http:" || location.protocol === "https:";
 const raster = document.getElementById("raster");
 
 PROJEKTE.forEach((p, i) => {
+  if (p.versteckt) return;   // ausgeblendete Kacheln nicht zeigen
   if (p.fach === "allgemein") {
     const o = document.createElement("article");
     const erste = !orga.children.length;

@@ -182,6 +182,7 @@ a.pk{text-decoration:none}
 .ruler{position:relative;height:14px;font:10px var(--lcd);color:#ffb53d70;margin-top:2px}
 .ruler span{position:absolute;top:0;transform:translateX(-50%)}
 .demo{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin:0 0 6px;padding:6px 6px 6px 12px;border:1px dashed #ffb53d66;border-radius:4px;font:12.5px/1.4 var(--lcd);color:var(--amber);text-shadow:0 0 6px #ffb53d50}
+.demo a{color:var(--amber)}
 .demo b{font-weight:400;background:var(--amber);color:#1a1205;text-shadow:none;padding:0 6px;border-radius:2px;margin-right:6px;letter-spacing:.08em}
 .insert{position:absolute;inset:6px 12px 4px;display:grid;place-items:center;text-align:center;font-family:var(--lcd);color:var(--amber);text-shadow:0 0 6px #ffb53d70;background:#070807e6;border-radius:4px}
 .insert p{margin:0 0 12px;font-size:13px;letter-spacing:.04em}
@@ -191,7 +192,7 @@ a.pk{text-decoration:none}
 </style>
   <div class="monitor" id="stage"><video id="media" playsinline preload="auto"></video></div>
   <div class="screen">
-    <div class="demo" id="demoBar" hidden><span><b>BEISPIEL</b>Batucada mit Breaks. Drück Play und probier Tempo, Loops und Marker aus.</span><button class="pk hot" id="ownFile">Eigene Datei öffnen</button></div>
+    <div class="demo" id="demoBar" hidden><span><b>BEISPIEL</b>Drück Play und probier Tempo, Loops und Marker aus. Musik „Bossy Boots“ von Shane Ivers, <a href="https://www.silvermansound.com/free-music/bossy-boots" target="_blank" rel="noopener">silvermansound.com</a>, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.</span><button class="pk hot" id="ownFile">Eigene Datei öffnen</button></div>
     <div class="track" id="track">
       <div class="lane"></div>
       <div class="wave" id="wave">
@@ -1030,96 +1031,19 @@ if (inArtifact || location.protocol === 'file:' || document.getElementById('embe
 // Eingebettetes Medium laden, wenn diese Datei ein fertiges Loopdeck ist
 // ---------- Beispielstück: Batucada, im Browser erzeugt ----------
 $('ownFile').onclick = () => $('fileIn').click();
-function toWav(chans, sr){
-  const ch = chans.length, len = chans[0].length, ab = new ArrayBuffer(44 + len * ch * 2), v = new DataView(ab);
-  const w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
-  w(0, 'RIFF'); v.setUint32(4, 36 + len * ch * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true); v.setUint32(24, sr, true);
-  v.setUint32(28, sr * ch * 2, true); v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, len * ch * 2, true);
-  let peak = 0; for (const d of chans) for (let i = 0; i < len; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
-  const k = peak ? .9 / peak : 1; let o = 44;
-  for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) { const x = Math.max(-1, Math.min(1, chans[c][i] * k)); v.setInt16(o, x < 0 ? x * 32768 : x * 32767, true); o += 2; }
-  return new Blob([ab], { type: 'audio/wav' });
-}
-function renderDemo(){
-  const sr = 44100, st = 60 / 100 / 4, bars = 20, len = Math.ceil((.3 + bars * 16 * st + 2) * sr);
-  const L = new Float32Array(len), R = new Float32Array(len);
-  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
-  // Einzelschläge einmal berechnen
-  function tone(f0, f1, dec, wave = 'sine'){
-    const n = Math.floor(dec * sr), out = new Float32Array(n); let ph = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i / sr, f = f1 + (f0 - f1) * Math.exp(-t / .025);
-      ph += 2 * Math.PI * f / sr;
-      let x = Math.sin(ph); if (wave === 'tri') x = 2 / Math.PI * Math.asin(x);
-      out[i] = x * Math.min(1, t / .003) * Math.exp(-t * 6.9 / dec);
-    }
-    return out;
-  }
-  function noise(fc, q, dec, type = 'bp'){
-    const n = Math.floor(dec * sr), out = new Float32Array(n);
-    const w0 = 2 * Math.PI * fc / sr, al = Math.sin(w0) / (2 * q), c = Math.cos(w0);
-    let b0, b1, b2; const a0 = 1 + al, a1 = -2 * c, a2 = 1 - al;
-    if (type === 'bp') { b0 = al; b1 = 0; b2 = -al; } else if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; } else { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; }
-    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-    for (let i = 0; i < n; i++) {
-      const x = rnd(), y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
-      x2 = x1; x1 = x; y2 = y1; y1 = y;
-      out[i] = y * Math.exp(-(i / sr) * 6.9 / dec);
-    }
-    return out;
-  }
-  const mix = (...parts) => { const n = Math.max(...parts.map(p => p[0].length)), o = new Float32Array(n); for (const [d, g] of parts) for (let i = 0; i < d.length; i++) o[i] += d[i] * g; return o; };
-  const S_ = {
-    surdoLo: [mix([tone(99, 58, 1.1), 1], [noise(220, .7, .06, 'lp'), 1.2]), 0],
-    surdoHi: [mix([tone(132, 78, 1.0), 1], [noise(240, .7, .06, 'lp'), 1.2]), 0],
-    surdoFill: [mix([tone(165, 98, .5), 1]), 0],
-    caixa: [mix([noise(3400, .9, .08), 2.4], [noise(7000, .5, .03, 'hp'), .5]), -.3],
-    repi: [mix([tone(560, 430, .2), .9], [noise(2600, 1.4, .05), 1.6]), .3],
-    tam: [mix([tone(1500, 1350, .07, 'tri'), .6], [noise(5000, 2, .02), 1]), .5],
-    agoHi: [mix([tone(1040, 1040, .35, 'tri'), .35], [tone(2808, 2808, .12), .1]), -.5],
-    agoLo: [mix([tone(760, 760, .35, 'tri'), .35], [tone(2052, 2052, .12), .1]), -.5]
-  };
-  function hit(name, t, a){
-    const [d, pan] = S_[name], gl = a * Math.cos((pan + 1) * Math.PI / 4), gr = a * Math.sin((pan + 1) * Math.PI / 4);
-    const o = Math.floor((t + rnd() * .003) * sr);
-    for (let i = 0; i < d.length && o + i < len; i++) { L[o + i] += d[i] * gl; R[o + i] += d[i] * gr; }
-  }
-  const all = (t, a) => { hit('surdoLo', t, a); hit('surdoHi', t, a * .8); hit('caixa', t, a * 1.2); hit('repi', t, a); hit('tam', t, a * .8); };
-  const TAM = [0, 2, 4, 5, 7, 9, 10, 12, 14], ACC = [0, 3, 6, 10, 13];
-  for (let bar = 0; bar < bars; bar++) {
-    const t0 = .3 + bar * 16 * st, soft = (bar === 7 || bar === 8) ? .55 : 1;
-    for (let k = 0; k < 16; k++) {
-      const t = t0 + k * st;
-      if (bar === 0) { if ([0, 3, 6, 8, 10, 12].includes(k)) hit('repi', t, 1); if (k === 14) all(t, .9); continue; }
-      if (bar === 5) { if ([0, 3, 6].includes(k)) all(t, 1); if (k === 12 || k === 14) hit('repi', t, .9); continue; }
-      if (bar === 15) { if ([0, 2, 4, 6, 8].includes(k)) all(t, .95); continue; }
-      if (bar === 10) { if (k < 8) { hit('caixa', t, .4 + k * .06); if (k % 2 === 0) hit('repi', t, .5); } if (k === 12) all(t, 1.1); continue; }
-      if (bar === 19) { if (k === 0 || k === 4) all(t, 1); if (k === 8) { all(t, 1.3); hit('agoHi', t, 1); } continue; }
-      if (k === 0) hit('surdoHi', t, .85 * soft);
-      if (k === 8) hit('surdoLo', t, soft);
-      if (k === 6 || k === 14) hit('surdoFill', t, .35 * soft);
-      hit('caixa', t, (ACC.includes(k) ? 1 : .42) * soft * (1 + rnd() * .08));
-      if (TAM.includes(k)) hit('tam', t, (k % 4 === 0 ? 1 : .7) * soft);
-      if ([2, 6, 11, 14].includes(k)) hit('repi', t, .55 * soft);
-      if (k === 0 || k === 3 || k === 6) hit('agoHi', t, soft); else if (k === 8 || k === 11 || k === 14) hit('agoLo', t, soft);
-    }
-  }
-  for (const d of [L, R]) for (let i = 0; i < len; i++) d[i] = Math.tanh(d[i] * 1.2);
-  return toWav([L, R], sr);
-}
+const DEMO_URL = 'ton/loopdeck-beispiel.mp3';
 const DEMO_STATE = {
   speed: 1, mode: 'audio', signView: 'text',
-  markers: [{ t: .3, name: 'Chamada' }, { t: 12.3, name: 'Break 1' }, { t: 24.3, name: 'Paradinha' }, { t: 36.3, name: 'Break 2' }, { t: 45.9, name: 'Schluss' }],
-  loops: [{ a: 9.9, b: 17.1, name: 'Break 1 üben' }, { a: 21.9, b: 29.1, name: 'Paradinha üben' }],
-  loop: { a: 9.9, b: 17.1 }
+  markers: [{ t: 0, name: 'Intro' }, { t: 16.7, name: 'Band setzt ein' }, { t: 83.5, name: 'Ruhiger Teil' }, { t: 114.8, name: 'Wieder voll' }, { t: 150.3, name: 'Ausklang' }],
+  loops: [{ a: 12.5, b: 25.0, name: 'Einsatz üben' }, { a: 108.5, b: 121.0, name: 'Übergang üben' }],
+  loop: { a: 12.5, b: 25.0 }
 };
 async function loadDemo(){
+  if (location.protocol === 'file:') return;
   try {
-    await new Promise(r => setTimeout(r, 0));
-    const wav = renderDemo();
-    if (S.file) return;
-    await loadMedia(new File([wav], 'Beispiel Batucada.wav', { type: 'audio/wav' }), DEMO_STATE, true);
+    const r = await fetch(DEMO_URL); if (!r.ok) return;
+    const blob = await r.blob(); if (S.file) return;
+    await loadMedia(new File([blob], 'Bossy Boots Beispiel.mp3', { type: 'audio/mpeg' }), DEMO_STATE, true);
   } catch (e) { /* ohne Beispiel bleibt die normale Startansicht */ }
 }
 

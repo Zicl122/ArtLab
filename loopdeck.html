@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loopdeck</title>
+<meta name="claude:search" content="Loopdeck ist ein Abhör- und Transkriptionswerkzeug für Video- und Audiodateien im Look eines Studio-Mischpults mit Holzwangen, gebürsteter Frontplatte, Display mit Zählwerk, LED-Pegelanzeigen, Bandmaschinen-Tasten und Tempo-Fader. Man verlangsamt ohne Tonhöhenänderung, setzt Marker auf Kreppband und A-B-Loops auf der Wellenform, exportiert den Ton als MP3 und sichert alles als Projektpaket. Vergleichbar mit Transcribe! oder einem Slow-Downer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Share+Tech+Mono&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Plan: ein Studiopult. Holzwangen, gebürstete Anthrazit-Front mit Siebdruck-Beschriftung, bernsteinfarbenes Display, LED-Pegel, Kreppband für Marker. Eine Welt, nur dunkel. */
+:root{--room:#0a0a0b;--plate:#2b2c2f;--groove:#121314;--legend:#dcd8cc;--dim:#8a877f;--amber:#ffb53d;--loop:#ff4a3a;--tape:#ece2c6;--ink:#2a241a;--cond:"Barlow Condensed","Arial Narrow",sans-serif;--lcd:"Share Tech Mono",ui-monospace,Menlo,monospace;--hand:"Caveat","Bradley Hand",cursive;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1d1c1a,var(--room) 60%);background-color:var(--room);color:var(--legend);font:14px/1.4 var(--cond);min-height:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.room{max-width:1120px;margin:24px auto;padding:0 16px}
+.desk{display:grid;grid-template-columns:22px 1fr 22px;border-radius:12px;box-shadow:0 40px 80px -30px #000,0 2px 0 #000}
+.cheek{border-radius:12px 0 0 12px;background:repeating-linear-gradient(176deg,#ffffff07 0 2px,transparent 2px 9px),linear-gradient(90deg,#2e1a0f,#5b3521 45%,#3a2214);box-shadow:inset -2px 0 4px #0008}
+.cheek.r{border-radius:0 12px 12px 0;box-shadow:inset 2px 0 4px #0008}
+.plate{position:relative;background:repeating-linear-gradient(90deg,#ffffff04 0 1px,transparent 1px 3px),linear-gradient(#303135,#26272a);border-top:1px solid #4a4b50;border-bottom:1px solid #0d0d0e;padding:16px 22px 12px}
+.screw{position:absolute;width:11px;height:11px;border-radius:50%;background:linear-gradient(45deg,transparent 44%,#1a1a1a 44% 56%,transparent 56%),radial-gradient(circle at 35% 35%,#c9c9c9,#5d5d5d 70%);box-shadow:0 1px 1px #000}
+.screw.tl{top:8px;left:8px}.screw.tr{top:8px;right:8px}.screw.bl{bottom:8px;left:8px}.screw.br{bottom:8px;right:8px}
+@media (max-width:640px){.desk{grid-template-columns:1fr}.cheek{display:none}.plate{padding:14px 14px 10px}}
+</style>
+<main class="room">
+<div class="desk" id="deck">
+<div class="cheek"></div>
+<div class="plate">
+  <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+
+<style>
+.head-plate{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 6px 14px;border-bottom:1px solid var(--groove);box-shadow:0 1px 0 #ffffff0d}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+a.pk{text-decoration:none}
+.brand b{font:700 26px/1 var(--cond);letter-spacing:.14em;color:#e9e5d8;text-shadow:0 -1px 0 #000,0 1px 0 #ffffff1a}
+.brand span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.pk{position:relative;height:30px;padding:0 12px;background:linear-gradient(#3b3c41,#2a2b2f);border:1px solid #0c0c0d;border-radius:4px;box-shadow:inset 0 1px 0 #ffffff1f,0 2px 0 #0b0b0c,0 3px 6px #0007;font:600 12px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--legend);display:inline-flex;align-items:center;gap:6px}
+.pk:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff14,0 0 0 #0b0b0c}
+.pk:disabled{opacity:.4;cursor:default}
+.pk.hot{background:linear-gradient(#e6e1d2,#bdb7a6);color:#1c1a16;border-color:#57524a}
+.rocker{display:inline-flex;padding:3px;background:#141516;border-radius:5px;box-shadow:inset 0 1px 3px #000,0 1px 0 #ffffff12}
+.rocker button{height:24px;padding:0 10px;border:0;border-radius:3px;background:transparent;font:600 11.5px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.rocker button[aria-pressed="true"]{background:linear-gradient(#45464b,#323337);color:#f2eee3;box-shadow:inset 0 1px 0 #ffffff1f,0 1px 2px #000}
+.rocker button:disabled{opacity:.35;cursor:default}
+.menu{position:relative}
+.pop{position:absolute;right:0;top:calc(100% + 8px);background:#1d1e20;border:1px solid #000;border-radius:6px;padding:4px;z-index:6;min-width:200px;box-shadow:0 16px 36px #000c}
+.pop button{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:4px;font:600 13px var(--cond);letter-spacing:.06em;text-transform:uppercase}
+.pop button:hover:not(:disabled){background:#2c2d31}
+.pop button:disabled{opacity:.35;cursor:default}
+.pop small{display:block;font:11px var(--lcd);letter-spacing:0;text-transform:none;color:var(--dim)}
+.pop.share{min-width:260px}
+.pop.wide{min-width:290px}
+.pop h4{margin:8px 10px 0;font:600 10px var(--cond);letter-spacing:.2em;text-transform:uppercase;color:var(--amber);opacity:.8}
+.pop h4:first-child{margin-top:4px}
+.pop p{margin:4px 10px 8px;font:12px/1.45 var(--lcd);color:var(--dim);max-width:34ch}
+</style>
+  <div class="head-plate">
+    <a class="pk" id="backLink" href="index.html" title="Zurück zur Übersicht">← Übersicht</a>
+    <div class="brand"><b>LOOPDECK</b><span>LD-1 · Transkriptionspult</span></div>
+    <div class="rocker" id="modeSeg" role="group" aria-label="Ansicht">
+      <button data-mode="video" aria-pressed="true">Video</button>
+      <button data-mode="audio" aria-pressed="false">Nur Ton</button>
+    </div>
+    <button class="pk" id="openBtn">Öffnen</button>
+    <div class="menu">
+      <button class="pk" id="mp3Btn" disabled aria-haspopup="true">MP3 ▾</button>
+      <div class="pop" id="mp3Pop" hidden>
+        <button id="mp3All">Ganze Tonspur<small>Originaltempo, 192 kbit/s</small></button>
+        <button id="mp3Loop">Nur aktueller Loop<small id="mp3LoopHint">A und B setzen</small></button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="pk" id="saveBtn" disabled aria-haspopup="true" title="Projekt sichern (⌘S)">Sichern ▾</button>
+      <div class="pop wide" id="savePop" hidden>
+        <h4>Loopdeck mit allem · .html</h4>
+        <p>Programm, Medium, Marker und Loops in einer Datei. Öffnet per Doppelklick fertig geladen.</p>
+        <button id="deckFull"><span class="lbl-v">Mit Video</span><small id="deckFullHint">–</small></button>
+        <button id="deckAudio">Nur mit Ton<small id="deckAudioHint">–</small></button>
+        <h4>Projektdatei · .zip</h4>
+        <p>Medium, Marker und Loops. Zum Öffnen in Loopdeck.</p>
+        <button id="saveFull"><span class="lbl-v">Mit Video</span><small id="saveFullHint">–</small></button>
+        <button id="saveAudio">Nur mit Ton<small id="saveAudioHint">–</small></button>
+        <h4>Ohne Medium · .json</h4>
+        <button id="saveJson">Nur Marker und Loops<small>Winzig, passt zur eigenen Datei</small></button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="pk" id="shareBtn" aria-haspopup="true">Teilen ▾</button>
+      <div class="pop share" id="sharePop" hidden>
+        <button id="shareFile">Programm herunterladen<small>Loopdeck.html · läuft in jedem Browser, ohne Installation</small></button>
+        <p>Als Link teilen geht über das Teilen-Menü dieser Seite auf claude.ai. Projekte teilst du über „Sichern“ als .zip.</p>
+      </div>
+    </div>
+    <input type="file" id="fileIn" accept="video/*,audio/*,.zip,.json" hidden>
+  </div>
+
+<style>
+.bridge{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;padding:14px 0}
+@media (max-width:760px){.bridge{grid-template-columns:1fr}}
+.lcd{position:relative;background:linear-gradient(#111611,#0a0d0a);border-radius:6px;box-shadow:inset 0 2px 10px #000,inset 0 0 0 1px #000,0 1px 0 #ffffff14;padding:10px 14px;font-family:var(--lcd);color:var(--amber);text-shadow:0 0 6px #ffb53d70;overflow:hidden}
+.lcd::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff0a,transparent 40%);pointer-events:none}
+.lcd .k{font-size:10px;letter-spacing:.12em;color:#ffb53d80;text-shadow:none}
+.disp{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:end}
+.counter{position:relative;font-size:40px;line-height:1;letter-spacing:.02em;text-align:right;min-width:6.2ch}
+.counter .ghost{position:absolute;right:0;top:0;color:#ffb53d12;text-shadow:none}
+.counter span:last-child{position:relative}
+.dur{font-size:13px;text-align:right}
+.info{display:grid;gap:3px;font-size:13px;min-width:0;align-self:stretch;align-content:end}
+.info div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meters{display:grid;gap:6px;align-content:center}
+.mrow{display:grid;grid-template-columns:12px 1fr;gap:8px;align-items:center}
+.segs{display:grid;grid-template-columns:repeat(24,1fr);gap:2px}
+.segs i{height:11px;border-radius:1px;background:#16261a}
+.segs i.y{background:#2b2814}.segs i.r{background:#2e1512}
+.segs i.lit{background:#4dff7a;box-shadow:0 0 6px #4dff7a90}
+.segs i.y.lit{background:#ffd23d;box-shadow:0 0 6px #ffd23d90}
+.segs i.r.lit{background:#ff3b2f;box-shadow:0 0 6px #ff3b2f90}
+.scale{position:relative;height:12px;margin-left:20px;font-size:9.5px;color:#ffb53d80;text-shadow:none}
+.scale span{position:absolute;transform:translateX(-50%)}
+</style>
+  <div class="bridge">
+    <div class="lcd">
+      <div class="disp">
+        <div>
+          <div class="k">ZEIT</div>
+          <div class="counter"><span class="ghost">8:88.8</span><span id="tNow">0:00.0</span></div>
+          <div class="dur" id="tDur">/ 0:00.0</div>
+        </div>
+        <div class="info">
+          <div><span class="k">BAND </span><span id="fileLabel">kein Band eingelegt</span></div>
+          <div><span class="k">LOOP </span><span id="loopRead">–</span></div>
+          <div><span class="k">TEMPO </span><span id="lcdSpeed">100%</span> <span class="k">  MODUS </span><span id="lcdMode">VIDEO</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="lcd meters">
+      <div class="mrow"><span class="k">L</span><div class="segs" id="mL"></div></div>
+      <div class="mrow"><span class="k">R</span><div class="segs" id="mR"></div></div>
+      <div class="scale" id="dbScale"></div>
+    </div>
+  </div>
+
+<style>
+.monitor{background:#000;border-radius:8px;padding:6px;box-shadow:inset 0 0 0 1px #000,0 1px 0 #ffffff12,inset 0 3px 12px #000;margin-bottom:12px;display:flex;justify-content:center}
+.monitor video{max-width:100%;max-height:44vh;display:block;border-radius:3px}
+.desk:not(.loaded) .monitor,.desk.audio .monitor{display:none}
+.screen{position:relative;background:#070807;border-radius:8px;padding:6px 12px 4px;box-shadow:inset 0 0 0 1px #000,inset 0 3px 14px #000,0 1px 0 #ffffff12}
+.track{--lane:24px;--wave:96px;position:relative;user-select:none;-webkit-user-select:none}
+.track.img{--lane:66px}
+.desk.audio .track{--wave:170px}
+.lane{height:var(--lane)}
+.wave{position:relative;height:var(--wave);cursor:crosshair;touch-action:none;overflow:hidden;background:linear-gradient(transparent calc(50% - .5px),#ffb53d14 calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px)),repeating-linear-gradient(90deg,#ffffff07 0 1px,transparent 1px 48px)}
+.wave canvas{position:absolute;left:0;top:0;height:100%}
+.played{position:absolute;left:0;top:0;bottom:0;width:0;overflow:hidden;pointer-events:none}
+.region{position:absolute;top:0;bottom:0;background:#ff4a3a12;border-left:1px solid #ff4a3a99;border-right:1px solid #ff4a3a99;display:none;pointer-events:none}
+.region.on{background:#ff4a3a2a}
+.head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;left:0;background:#fff3dd;pointer-events:none;box-shadow:0 0 10px #ffb53d}
+.decoding{position:absolute;inset:0;display:grid;place-items:center;font:12px var(--lcd);color:var(--amber)}
+.pins{position:absolute;left:0;right:0;top:0;height:calc(var(--lane) + var(--wave));pointer-events:none}
+
+.pin{position:absolute;top:0;bottom:0;width:0}
+.pin .line{position:absolute;top:var(--lane);bottom:0;left:-.5px;width:1px;background:var(--tape);opacity:.55}
+.pin .chip{position:absolute;top:2px;left:-3px;pointer-events:auto;cursor:grab;touch-action:none;font:600 15px/18px var(--hand);padding:0 7px;background:linear-gradient(#efe6cc,#e0d5b5);color:var(--ink);white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;clip-path:polygon(0 8%,4% 0,100% 6%,97% 100%,2% 94%);box-shadow:0 1px 2px #0008}
+.pin .chip:hover{filter:brightness(1.08)}
+.pin .chip.pic{top:3px;padding:3px;line-height:0;max-width:none;clip-path:none;border-radius:2px}
+.pin .chip.pic img{display:block;height:52px;max-width:110px;object-fit:cover;pointer-events:none}
+.handle{position:absolute;top:var(--lane);width:14px;height:11px;margin-left:-7px;background:var(--loop);clip-path:polygon(0 0,100% 0,50% 100%);pointer-events:auto;cursor:ew-resize;touch-action:none;filter:drop-shadow(0 0 3px #ff4a3a)}
+.looplane{position:relative;height:18px;margin-top:5px}
+.cap{position:absolute;height:14px;border-radius:2px;background:#ff4a3a24;border:1px solid #ff4a3a70;color:#ff9a8f;font:10px/12px var(--lcd);padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;min-width:8px}
+.cap:hover{background:#ff4a3a45}
+.cap.cur{background:var(--loop);color:#1a0705;border-color:var(--loop);box-shadow:0 0 8px #ff4a3a80}
+.ruler{position:relative;height:14px;font:10px var(--lcd);color:#ffb53d70;margin-top:2px}
+.ruler span{position:absolute;top:0;transform:translateX(-50%)}
+.insert{position:absolute;inset:6px 12px 4px;display:grid;place-items:center;text-align:center;font-family:var(--lcd);color:var(--amber);text-shadow:0 0 6px #ffb53d70;background:#070807e6;border-radius:4px}
+.insert p{margin:0 0 12px;font-size:13px;letter-spacing:.04em}
+.insert strong{display:block;font-size:20px;font-weight:400;letter-spacing:.1em;margin-bottom:4px}
+.desk.loaded .insert{display:none}
+.desk.drag .screen{box-shadow:inset 0 0 0 2px var(--amber),inset 0 3px 14px #000}
+</style>
+  <div class="monitor" id="stage"><video id="media" playsinline preload="auto"></video></div>
+  <div class="screen">
+    <div class="track" id="track">
+      <div class="lane"></div>
+      <div class="wave" id="wave">
+        <canvas id="waveBase"></canvas>
+        <div class="played" id="played"><canvas id="waveTop"></canvas></div>
+        <div class="region" id="region"></div>
+        <div class="head" id="head"></div>
+        <div class="decoding" id="decoding" hidden>WELLENFORM WIRD BERECHNET …</div>
+      </div>
+      <div class="pins" id="pins"></div>
+      <div class="looplane" id="looplane"></div>
+      <div class="ruler" id="ruler"></div>
+    </div>
+    <div class="insert" id="empty">
+      <div>
+        <strong>KEIN BAND</strong>
+        <p>Video oder Audio hierher ziehen · MP4 MOV MP3 WAV M4A · Loopdeck-Projekt (.zip)</p>
+        <button class="pk hot" id="openBtn2">Datei wählen</button>
+      </div>
+    </div>
+  </div>
+
+<style>
+.strip{display:flex;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--groove);box-shadow:inset 0 1px 0 #ffffff0d}
+.mod{padding:10px 12px 6px;border-right:1px solid var(--groove);box-shadow:1px 0 0 #ffffff0d;display:grid;gap:8px;align-content:start}
+.mod:last-child{border-right:0;box-shadow:none;flex:1}
+.mod h3{margin:0;font:600 10.5px var(--cond);letter-spacing:.22em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:8px}
+.mod h3::after{content:"";flex:1;height:1px;background:#ffffff14;min-width:12px}
+.keys{display:flex;gap:6px;align-items:flex-end}
+.key{position:relative;height:42px;min-width:44px;padding:12px 9px 0;background:linear-gradient(#3e3f44,#2b2c30);border:1px solid #0b0b0c;border-radius:4px;box-shadow:inset 0 1px 0 #ffffff1f,0 3px 0 #0a0a0b,0 4px 8px #0008;font:700 13px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--legend);display:grid;place-items:center}
+.key:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff14,0 0 0 #0a0a0b,0 1px 2px #0008}
+.key svg{width:18px;height:18px;fill:currentColor}
+.key .led{position:absolute;top:5px;left:50%;width:14px;height:4px;margin-left:-7px;border-radius:2px;background:#3a1612;box-shadow:inset 0 1px 1px #000}
+.key.set .led{background:#ff4a3a80}
+.key.on .led{background:var(--loop);box-shadow:0 0 7px var(--loop),0 0 2px #fff inset}
+.key.play{min-width:64px;background:linear-gradient(#e7e2d3,#bcb6a5);color:#1c1a16;border-color:#3d3a34}
+.key.play .led{background:#18301c}
+.key.play.on .led{background:#4dff7a;box-shadow:0 0 8px #4dff7a,0 0 2px #fff inset}
+.key.cue .led{background:#3b3522}
+.key.cue.flash .led{background:var(--tape);box-shadow:0 0 8px var(--tape)}
+.key.small{height:34px;min-width:38px;font-size:12px}
+</style>
+  <div class="strip">
+    <section class="mod">
+      <h3>Laufwerk</h3>
+      <div class="keys">
+        <button class="key" id="back" title="15 s zurück" aria-label="15 Sekunden zurück"><svg viewBox="0 0 24 24"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button>
+        <button class="key play" id="play" title="Wiedergabe (Leertaste)" aria-label="Wiedergabe oder Pause"><i class="led"></i><svg viewBox="0 0 24 24" id="playIco"><path d="M8 5v14l11-7z"/></svg></button>
+        <button class="key" id="fwd" title="15 s vor" aria-label="15 Sekunden vor"><svg viewBox="0 0 24 24"><path d="M3 6v12l8.5-6zM13 6v12l8.5-6z"/></svg></button>
+      </div>
+    </section>
+    <section class="mod">
+      <h3>Loop</h3>
+      <div class="keys">
+        <button class="key" id="setA" title="Loop-Start an der aktuellen Stelle (I)"><i class="led"></i>A</button>
+        <button class="key" id="setB" title="Loop-Ende an der aktuellen Stelle (O)"><i class="led"></i>B</button>
+        <button class="key" id="loopOn" title="Loop an/aus (L)"><i class="led"></i>Loop</button>
+        <button class="key" id="loopSave" title="Den Bereich A bis B in die Loop-Liste übernehmen">Merken</button>
+        <button class="key" id="loopClear" title="A und B entfernen, Loop aus">Leeren</button>
+      </div>
+    </section>
+    <section class="mod">
+      <h3>Cue</h3>
+      <div class="keys">
+        <button class="key cue" id="addMarker" title="Marker an der aktuellen Stelle (M)"><i class="led"></i>Marker</button>
+      </div>
+    </section>
+
+<style>
+.fader{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;min-width:190px}
+.fader input{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;margin:0}
+.fader input::-webkit-slider-runnable-track{height:6px;background:#060606;border-radius:3px;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff17}
+.fader input::-moz-range-track{height:6px;background:#060606;border-radius:3px;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff17}
+.fader input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:32px;margin-top:-13px;border-radius:3px;border:1px solid #0b0b0b;background:linear-gradient(transparent 46%,#111 46% 54%,transparent 54%),linear-gradient(90deg,#9b9b9b,#f0efea 45%,#a3a3a3);box-shadow:0 4px 8px #000b,inset 0 1px 0 #fff8}
+.fader input::-moz-range-thumb{width:18px;height:30px;border-radius:3px;border:1px solid #0b0b0b;background:linear-gradient(transparent 46%,#111 46% 54%,transparent 54%),linear-gradient(90deg,#9b9b9b,#f0efea 45%,#a3a3a3);box-shadow:0 4px 8px #000b}
+.fader output{font:15px var(--lcd);color:var(--amber);text-shadow:0 0 6px #ffb53d70;background:#0a0d0a;padding:3px 7px;border-radius:3px;box-shadow:inset 0 1px 3px #000;min-width:56px;text-align:right}
+.ticks{position:relative;height:12px;margin:0 10px;font:600 10px var(--cond);color:var(--dim);letter-spacing:.05em}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.presets{display:flex;gap:6px}
+.presets .key{height:26px;min-width:34px;padding:0 5px;font-size:11.5px}
+.presets .key.on{background:linear-gradient(#e7e2d3,#bcb6a5);color:#1c1a16}
+</style>
+    <section class="mod">
+      <h3>Tempo</h3>
+      <div class="fader">
+        <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="1" aria-label="Tempo">
+        <output id="speedOut">100%</output>
+        <div class="ticks" id="ticks"></div>
+        <div class="presets">
+          <button class="key" data-sp="0.5">50</button>
+          <button class="key" data-sp="0.75">75</button>
+          <button class="key" data-sp="1">100</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<style>
+.sheets{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:10px;padding-top:12px;border-top:1px solid var(--groove);box-shadow:inset 0 1px 0 #ffffff0d}
+@media (max-width:640px){.sheets{grid-template-columns:1fr}}
+.sheets h3{display:flex;align-items:center;gap:6px}
+.sheets h3 .rocker{margin-left:auto;padding:2px}
+.sheets h3 .rocker button{height:18px;padding:0 7px;font-size:10px}
+.tapebox li.s{grid-template-columns:auto 1fr auto auto auto auto}
+.thumb{width:30px;height:22px;object-fit:cover;border-radius:2px;border:1px solid #2a241a40;display:block}
+.mini{background:none;border:1px solid #2a241a40;border-radius:3px;font:600 10px var(--cond);letter-spacing:.06em;text-transform:uppercase;color:#4a3d26;padding:1px 5px}
+.mini:hover{background:#2a241a14;color:#000}
+.mini:disabled{opacity:.35;cursor:default}
+.sheets h3{margin:0 0 6px;font:600 10.5px var(--cond);letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+.sheets h3 span{color:var(--legend);margin-left:6px}
+.tapebox{background:linear-gradient(#efe6cc,#e2d7b8);color:var(--ink);border-radius:2px;padding:4px 8px;box-shadow:0 2px 4px #0009,inset 0 0 0 1px #ffffff40;min-height:44px;clip-path:polygon(0 1%,3% 0,98% 1%,100% 3%,99.5% 99%,96% 100%,2% 99%,0 97%)}
+.tapebox ul{list-style:none;margin:0;padding:0;max-height:180px;overflow:auto}
+.tapebox li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:1px 2px;border-bottom:1px dashed #2a241a26}
+.tapebox li:last-child{border-bottom:0}
+.tapebox li.cur{background:#ff4a3a1f}
+.tapebox li.none{display:block;font:600 16px var(--hand);color:#2a241a99;padding:6px 2px}
+.t{font:12px var(--lcd);color:#5a4a2e;background:none;border:0;padding:2px 0}
+.t:hover{color:#000;text-decoration:underline}
+.tapebox input{background:transparent;border:0;outline:0;font:600 19px/1.2 var(--hand);color:var(--ink);min-width:0;padding:0}
+.tapebox input:focus{background:#ffffff55}
+.x{background:none;border:0;color:#2a241a80;font-size:17px;line-height:1;padding:0 4px;opacity:0}
+.tapebox li:hover .x,.x:focus-visible{opacity:1}
+.x:hover{color:#c4261a}
+.legend{display:flex;gap:6px 16px;flex-wrap:wrap;padding:12px 6px 4px;font:600 11px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.legend kbd{font:11px var(--lcd);border:1px solid #ffffff1f;border-radius:3px;padding:0 4px;margin-right:4px;color:var(--legend);background:#1b1c1e}
+.cam{position:fixed;inset:0;z-index:20;background:#000c;display:grid;place-items:center;padding:16px}
+.cambox{background:linear-gradient(#303135,#26272a);border:1px solid #0d0d0e;border-radius:10px;padding:12px;box-shadow:0 30px 60px #000;display:grid;gap:10px;max-width:min(640px,100%)}
+.cambox h3{margin:0;font:600 10.5px var(--cond);letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+.camview{position:relative;background:#000;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px #000}
+.camview video{display:block;width:100%;max-height:60vh;transform:scaleX(-1)}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:96px var(--lcd);color:var(--amber);text-shadow:0 0 20px #ffb53d;pointer-events:none}
+.camkeys{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:#0a0d0a;color:var(--amber);font:14px var(--lcd);text-shadow:0 0 6px #ffb53d70;border:1px solid #000;box-shadow:0 10px 30px #000c,inset 0 0 0 1px #ffb53d30;padding:9px 16px;border-radius:4px;opacity:0;transition:.2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+  <div class="sheets">
+    <div><h3>Cue-Sheet · Marker<span id="mCount"></span><span class="rocker" id="sigView" role="group" aria-label="Marker anzeigen als"><button data-v="text" aria-pressed="true">Text</button><button data-v="img" aria-pressed="false">Bild</button></span></h3><div class="tapebox"><ul id="mList"></ul></div></div>
+    <div><h3>Loops<span id="lCount"></span></h3><div class="tapebox loops"><ul id="lList"></ul></div></div>
+  </div>
+  <datalist id="markerNames"></datalist>
+  <input type="file" id="sigImgIn" accept="image/*" hidden>
+  <input type="file" id="camIn" accept="image/*" capture="user" hidden>
+  <div class="legend">
+    <span><kbd>Leertaste</kbd>Play/Pause</span>
+    <span><kbd>←</kbd><kbd>→</kbd>5 s</span>
+    <span><kbd>I</kbd><kbd>O</kbd>Loop A/B</span>
+    <span><kbd>L</kbd>Loop</span>
+    <span><kbd>M</kbd>Marker</span>
+    <span><kbd>[</kbd><kbd>]</kbd>Tempo</span>
+    <span>Marker und Loop-Griffe lassen sich ziehen</span>
+  </div>
+</div>
+<div class="cheek r"></div>
+</div>
+</main>
+<div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Foto aufnehmen">
+  <div class="cambox">
+    <h3 id="camTitle">Foto für Marker</h3>
+    <div class="camview"><video id="camVid" playsinline muted autoplay></video><div class="count" id="camCount"></div></div>
+    <div class="camkeys">
+      <button class="pk" id="camCancel">Abbrechen</button>
+      <button class="pk" id="camTimer" title="Auslösen nach 3 Sekunden, damit beide Hände frei sind">In 3 s</button>
+      <button class="pk hot" id="camShot">Auslösen</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script id="app">
+// Unveränderte Kopie des Programms für „Teilen“, bevor irgendetwas gerendert wird
+const PROGRAM_SRC = (() => {
+  // Nur übernehmen, was eindeutig zu Loopdeck gehört. Alles, was eine Umgebung zusätzlich einbaut, bleibt draußen.
+  const doc = document.documentElement.cloneNode(true);
+  const head = doc.querySelector('head'), body = doc.querySelector('body');
+  const okHead = n => {
+    const t = n.tagName;
+    if (t === 'STYLE' || t === 'TITLE') return true;
+    if (t === 'META') return n.hasAttribute('charset') || ['viewport', 'claude:search'].includes(n.getAttribute('name'));
+    if (t === 'LINK') return /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(n.getAttribute('href') || '');
+    return false;
+  };
+  const okBody = n => {
+    const t = n.tagName;
+    if (t === 'STYLE') return true;
+    if (t === 'MAIN') return n.classList.contains('room');
+    if (t === 'DIV') return n.id === 'cam' || n.id === 'toast';
+    if (t === 'SCRIPT') return n.id === 'app' || (n.getAttribute('src') || '').startsWith('https://cdnjs.cloudflare.com/');
+    return false;
+  };
+  for (const [box, ok] of [[head, okHead], [body, okBody]]) {
+    if (!box) continue;
+    [...box.childNodes].forEach(n => { if (n.nodeType === 1 ? !ok(n) : n.nodeType !== 3) n.remove(); });
+  }
+  [...doc.childNodes].forEach(n => { if (n !== head && n !== body) n.remove(); });
+  doc.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => { if (/^on/i.test(a.name)) e.removeAttribute(a.name); }));
+  doc.querySelectorAll('main.room script, #cam script, #toast script, iframe, base, object, embed').forEach(e => e.remove());
+  [...doc.attributes].forEach(a => { if (a.name !== 'lang') doc.removeAttribute(a.name); });
+  [...(body ? body.attributes : [])].forEach(a => body.removeAttribute(a.name));
+  return '<!DOCTYPE html>\n' + doc.outerHTML;
+})();
+const $ = id => document.getElementById(id);
+const deck = $('deck'), media = $('media'), wave = $('wave'), pins = $('pins'),
+      region = $('region'), head = $('head'), played = $('played'),
+      looplane = $('looplane'), ruler = $('ruler');
+
+const S = { file:null, name:'', isVideo:false, mode:'video', buffer:null,
+            markers:[], sigView:'text', loops:[], a:null, b:null, on:false, cur:null, uid:0 };
+
+const inArtifact = !!(window.claude && typeof claude.use === 'function');
+const dlReady = inArtifact ? claude.use('downloads').catch(() => null) : Promise.resolve(null);
+const AC = window.AudioContext || window.webkitAudioContext;
+
+// ---------- Hilfen ----------
+function el(tag, cls){ const e = document.createElement(tag); if (cls) e.className = cls; return e; }
+function fmt(t){ if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t/60); return m + ':' + (t - m*60).toFixed(1).padStart(4,'0'); }
+function fmtShort(t){ const m = Math.floor(t/60), s = Math.round(t - m*60); return m + ':' + String(s).padStart(2,'0'); }
+function dur(){ return isFinite(media.duration) ? media.duration : 0; }
+function pct(t){ const d = dur(); return d ? Math.min(100, Math.max(0, t/d*100)) : 0; }
+function timeAt(x){ const r = wave.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / r.width)) * dur(); }
+let toastTimer;
+function toast(msg, ms = 2200){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
+function baseName(){ return S.name.replace(/\.[^.]+$/, ''); }
+
+async function saveFile(name, blob){
+  const dl = await dlReady;
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); toast('Gesichert: ' + name, 3000); }
+    catch (e) { toast(e && e.code === 'declined' ? 'Sichern abgebrochen' : 'Sichern nicht möglich: ' + (e && e.message || e), 4000); }
+    return;
+  }
+  if (inArtifact) { toast('Sichern ist in dieser Ansicht nicht verfügbar.', 4000); return; }
+  if (typeof blob === 'string') blob = new Blob([blob], { type: name.endsWith('.html') ? 'text/html' : 'application/json' });
+  const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Gesichert: ' + name, 3000);
+}
+
+// ---------- Skalen ----------
+(function buildScales(){
+  for (const id of ['mL','mR']) { const box = $(id); for (let i = 0; i < 24; i++) { const s = el('i', i >= 22 ? 'r' : i >= 18 ? 'y' : ''); box.appendChild(s); } }
+  for (const db of [-40,-30,-20,-10,-6,-3,0]) { const s = el('span'); s.style.left = ((db + 48) / 48 * 100) + '%'; s.textContent = db; $('dbScale').appendChild(s); }
+  for (const v of [50,100,150]) { const s = el('span'); s.style.left = ((v/100 - .25) / 1.25 * 100) + '%'; s.textContent = v; $('ticks').appendChild(s); }
+})();
+
+// ---------- Öffnen ----------
+const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i, AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus)$/i;
+const TYPES = { mp4:'video/mp4', m4v:'video/mp4', mov:'video/quicktime', webm:'video/webm', mkv:'video/x-matroska',
+  mp3:'audio/mpeg', wav:'audio/wav', m4a:'audio/mp4', aac:'audio/aac', ogg:'audio/ogg', oga:'audio/ogg', flac:'audio/flac', opus:'audio/ogg' };
+
+$('openBtn').onclick = $('openBtn2').onclick = () => $('fileIn').click();
+$('fileIn').onchange = e => { const f = e.target.files[0]; if (f) openAny(f); e.target.value = ''; };
+window.addEventListener('dragover', e => { e.preventDefault(); deck.classList.add('drag'); });
+window.addEventListener('dragleave', e => { if (!e.relatedTarget) deck.classList.remove('drag'); });
+window.addEventListener('drop', e => { e.preventDefault(); deck.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) openAny(f); });
+
+async function openAny(f){
+  const n = f.name.toLowerCase();
+  if (n.endsWith('.zip')) return openProject(f);
+  if (n.endsWith('.json')) return importJson(await f.text());
+  if (/^(video|audio)\//.test(f.type) || VIDEO_EXT.test(n) || AUDIO_EXT.test(n)) return loadMedia(f);
+  toast('Dieses Format kann Loopdeck nicht öffnen.', 3500);
+}
+
+function loadMedia(f, state){
+  return new Promise(resolve => {
+    media.pause();
+    S.file = f; S.name = f.name;
+    S.isVideo = f.type.startsWith('video/') || VIDEO_EXT.test(f.name);
+    S.markers = []; S.loops = []; S.a = S.b = null; S.on = false; S.cur = null; S.buffer = null;
+    if (media.src) URL.revokeObjectURL(media.src);
+    media.src = URL.createObjectURL(f);
+    $('fileLabel').textContent = f.name;
+    deck.classList.add('loaded');
+    $('modeSeg').querySelector('[data-mode="video"]').disabled = !S.isVideo;
+    setMode(S.isVideo ? 'video' : 'audio');
+    $('mp3Btn').disabled = $('saveBtn').disabled = false;
+    media.onloadedmetadata = () => {
+      if (S.isVideo && media.videoWidth === 0) { S.isVideo = false; $('modeSeg').querySelector('[data-mode="video"]').disabled = true; setMode('audio'); }
+      $('tDur').textContent = '/ ' + fmt(dur());
+      setSpeed(state && state.speed ? +state.speed : +$('speed').value);
+      if (state) applyState(state);
+      drawRuler(); render(); resolve();
+    };
+    decode(f);
+    render();
+  });
+}
+
+let actx;
+async function decode(f){
+  $('decoding').hidden = false;
+  for (const id of ['waveBase','waveTop']) { const c = $(id); c.getContext('2d').clearRect(0,0,c.width,c.height); }
+  try {
+    actx = actx || new AC();
+    const buf = await actx.decodeAudioData(await f.arrayBuffer());
+    if (S.file !== f) return;
+    S.buffer = buf; drawWave();
+  } catch (e) {
+    if (S.file === f) toast('Keine Wellenform möglich. Wiedergabe funktioniert trotzdem.', 3500);
+  } finally {
+    if (S.file === f) $('decoding').hidden = true;
+  }
+}
+
+// ---------- Pegelanzeige ----------
+let anL = null, anR = null, graphTried = false;
+function ensureAudio(){
+  if (!graphTried) {
+    graphTried = true;
+    try {
+      actx = actx || new AC();
+      const src = actx.createMediaElementSource(media);
+      const sp = actx.createChannelSplitter(2);
+      anL = actx.createAnalyser(); anR = actx.createAnalyser(); anL.fftSize = anR.fftSize = 1024;
+      src.connect(actx.destination); src.connect(sp); sp.connect(anL, 0); sp.connect(anR, 1);
+    } catch (e) { anL = anR = null; }
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+}
+const meterBuf = new Float32Array(1024), lvl = [0, 0], lastN = [-1, -1];
+function meters(){
+  let peaks = [0, 0];
+  if (anL && !media.paused) {
+    [anL, anR].forEach((an, i) => {
+      an.getFloatTimeDomainData(meterBuf);
+      let pk = 0; for (let j = 0; j < meterBuf.length; j++) { const v = Math.abs(meterBuf[j]); if (v > pk) pk = v; }
+      peaks[i] = pk;
+    });
+    if (S.buffer && S.buffer.numberOfChannels === 1) peaks[1] = peaks[0];
+  }
+  peaks.forEach((pk, i) => {
+    const db = pk > 0 ? 20 * Math.log10(pk) : -90;
+    const v = Math.max(0, Math.min(1, (db + 48) / 48));
+    lvl[i] = Math.max(v, lvl[i] - .02);
+    const n = Math.round(lvl[i] * 24);
+    if (n !== lastN[i]) { lastN[i] = n; [...$(i ? 'mR' : 'mL').children].forEach((s, k) => s.classList.toggle('lit', k < n)); }
+  });
+}
+
+// ---------- Wellenform ----------
+function drawWave(){
+  const buf = S.buffer; if (!buf) return;
+  const w = Math.floor(wave.clientWidth), h = wave.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!w) return;
+  const chans = []; for (let i = 0; i < Math.min(2, buf.numberOfChannels); i++) chans.push(buf.getChannelData(i));
+  const len = chans[0].length, step = len / w;
+  const mins = new Float32Array(w), maxs = new Float32Array(w);
+  let peak = 0;
+  for (let x = 0; x < w; x++) {
+    const s = Math.floor(x*step), e = Math.min(len, Math.floor((x+1)*step));
+    const inc = Math.max(1, Math.floor((e - s) / 600));
+    let mn = 0, mx = 0;
+    for (let i = s; i < e; i += inc) for (const c of chans) { const v = c[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+    mins[x] = mn; maxs[x] = mx; peak = Math.max(peak, -mn, mx);
+  }
+  const k = peak ? 0.92 / peak : 1, mid = h / 2;
+  for (const [id, color, glow] of [['waveBase', '#5a4320', 0], ['waveTop', '#ffc766', 6]]) {
+    const cv = $(id); cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px';
+    const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.fillStyle = color;
+    g.shadowColor = '#ffb53d'; g.shadowBlur = glow;
+    for (let x = 0; x < w; x += 2) {
+      const top = mid - maxs[x]*k*mid, bot = mid - mins[x]*k*mid;
+      g.fillRect(x, top, 1.3, Math.max(1, bot - top));
+    }
+  }
+}
+
+function drawRuler(){
+  ruler.innerHTML = ''; const d = dur(); if (!d) return;
+  const target = d / Math.max(1, wave.clientWidth / 80);
+  const st = [1,2,5,10,15,30,60,120,300,600,900].find(s => s >= target) || 1800;
+  for (let t = 0; t <= d; t += st) {
+    if (t > 0 && pct(t) > 96) break;
+    const s = el('span'); s.style.left = pct(t) + '%'; if (t === 0) s.style.transform = 'none';
+    s.textContent = fmtShort(t); ruler.appendChild(s);
+  }
+}
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawWave(); drawRuler(); render(); }, 80); });
+
+// ---------- Ansicht ----------
+function setMode(m){
+  if (m === 'video' && !S.isVideo) m = 'audio';
+  S.mode = m; deck.classList.toggle('audio', m === 'audio');
+  $('lcdMode').textContent = m === 'audio' ? 'NUR TON' : 'VIDEO';
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  requestAnimationFrame(() => { drawWave(); drawRuler(); render(); });
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+// ---------- Wiedergabe ----------
+const ICON_PLAY = '<path d="M8 5v14l11-7z"/>', ICON_PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+function play(){ ensureAudio(); return media.play().catch(() => {}); }
+function toggle(){ if (!S.file) { toast('Erst ein Band einlegen: Video oder Audio öffnen'); return; } media.paused ? play() : media.pause(); }
+media.addEventListener('play', () => { $('playIco').innerHTML = ICON_PAUSE; $('play').classList.add('on'); });
+media.addEventListener('pause', () => { $('playIco').innerHTML = ICON_PLAY; $('play').classList.remove('on'); });
+$('play').onclick = toggle;
+function seek(t){ if (!S.file) return; media.currentTime = Math.max(0, Math.min(dur(), t)); tick(); }
+$('back').onclick = () => seek(media.currentTime - 15);
+$('fwd').onclick = () => seek(media.currentTime + 15);
+
+function tick(){
+  const p = pct(media.currentTime);
+  head.style.left = p + '%'; played.style.width = p + '%';
+  $('tNow').textContent = fmt(media.currentTime);
+}
+function loopCheck(){ if (S.on && S.a != null && S.b != null && media.currentTime >= S.b) media.currentTime = S.a; }
+media.addEventListener('timeupdate', () => { loopCheck(); tick(); });
+(function frame(){ if (!media.paused) { loopCheck(); tick(); } meters(); requestAnimationFrame(frame); })();
+
+function setSpeed(v){
+  v = Math.round(Math.max(.25, Math.min(1.5, v)) * 100) / 100;
+  media.defaultPlaybackRate = v; media.playbackRate = v;
+  media.preservesPitch = media.mozPreservesPitch = media.webkitPreservesPitch = true;
+  $('speed').value = v; $('speedOut').textContent = $('lcdSpeed').textContent = Math.round(v*100) + '%';
+  document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === v));
+}
+$('speed').oninput = e => setSpeed(+e.target.value);
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp));
+
+wave.addEventListener('pointerdown', e => {
+  if (!S.file || !dur()) return;
+  wave.setPointerCapture(e.pointerId); seek(timeAt(e.clientX));
+  const mv = ev => seek(timeAt(ev.clientX));
+  const up = () => { wave.removeEventListener('pointermove', mv); wave.removeEventListener('pointerup', up); wave.removeEventListener('pointercancel', up); };
+  wave.addEventListener('pointermove', mv); wave.addEventListener('pointerup', up); wave.addEventListener('pointercancel', up);
+});
+
+function draggable(h, mover, onMove, onClick, onEnd){
+  h.addEventListener('pointerdown', e => {
+    e.stopPropagation(); e.preventDefault();
+    const x0 = e.clientX; let moved = false;
+    h.setPointerCapture(e.pointerId);
+    const mv = ev => {
+      if (!moved && Math.abs(ev.clientX - x0) < 4) return;
+      moved = true; const t = onMove(timeAt(ev.clientX));
+      mover.style.left = pct(t) + '%'; updateRegion();
+    };
+    const up = () => {
+      h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      moved ? onEnd() : onClick();
+    };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  });
+}
+
+// ---------- Loop ----------
+function curLoop(){ return S.loops.find(l => l.id === S.cur); }
+function setA(t = media.currentTime){ if (!S.file) return; S.a = t; if (S.b != null && S.b <= S.a) S.b = null; S.cur = null; render(); }
+function setB(t = media.currentTime){ if (!S.file) return; S.b = t; if (S.a != null && S.a >= S.b) S.a = null; S.cur = null; render(); }
+function toggleLoop(){
+  if (S.a == null || S.b == null) { toast('Erst Start (A) und Ende (B) setzen'); return; }
+  S.on = !S.on; if (S.on && (media.currentTime < S.a || media.currentTime > S.b)) seek(S.a); render();
+}
+function saveLoop(){
+  if (S.a == null || S.b == null) { toast('Erst Start (A) und Ende (B) setzen'); return; }
+  const ex = S.loops.find(l => Math.abs(l.a - S.a) < .01 && Math.abs(l.b - S.b) < .01);
+  if (ex) { S.cur = ex.id; render(); toast('Dieser Loop ist schon gesichert'); return; }
+  const L = { id: ++S.uid, a: S.a, b: S.b, name: 'Loop ' + (S.loops.length + 1) };
+  S.loops.push(L); S.loops.sort((x, y) => x.a - y.a); S.cur = L.id; render(); toast('Loop gesichert');
+}
+function useLoop(L){ S.a = L.a; S.b = L.b; S.on = true; S.cur = L.id; seek(L.a); if (media.paused) play(); render(); }
+function clearLoop(){ S.a = S.b = null; S.on = false; S.cur = null; render(); }
+$('setA').onclick = () => setA(); $('setB').onclick = () => setB();
+$('loopOn').onclick = toggleLoop; $('loopSave').onclick = saveLoop; $('loopClear').onclick = clearLoop;
+
+// ---------- Marker ----------
+function addMarker(t = media.currentTime){
+  if (!S.file) return;
+  S.markers.push({ id: ++S.uid, t, name: 'Marker ' + (S.markers.length + 1), img: null });
+  S.markers.sort((x, y) => x.t - y.t); render();
+  const k = $('addMarker'); k.classList.add('flash'); setTimeout(() => k.classList.remove('flash'), 250);
+}
+$('addMarker').onclick = () => addMarker();
+
+// ---------- Handzeichen ----------
+function thumbFrom(src, w, h){
+  const k = Math.min(1, 320 / Math.max(w, h)), c = el('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .82);
+}
+function grabFrame(){
+  if (!S.isVideo || !media.videoWidth) return null;
+  try { return thumbFrom(media, media.videoWidth, media.videoHeight); } catch (e) { return null; }
+}
+function setSigView(v){
+  S.sigView = v === 'img' ? 'img' : 'text';
+  $('track').classList.toggle('img', S.sigView === 'img');
+  document.querySelectorAll('#sigView button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.sigView));
+  renderTimeline();
+}
+document.querySelectorAll('#sigView button').forEach(b => b.onclick = () => setSigView(b.dataset.v));
+let sigImgTarget = null;
+
+// ---------- Kamera ----------
+let camStream = null, camTarget = null, camTimer = null;
+function imageFileTo(f, m){
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { m.img = thumbFrom(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(url); render(); };
+  im.onerror = () => { URL.revokeObjectURL(url); toast('Dieses Bild lässt sich nicht lesen.', 3000); };
+  im.src = url;
+}
+$('camIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && camTarget) imageFileTo(f, camTarget); };
+async function openCamera(m){
+  camTarget = m;
+  const canLive = !inArtifact && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+  if (canLive) {
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
+      $('camVid').srcObject = camStream; $('camTitle').textContent = 'Foto für ' + (m.name || 'Marker');
+      $('cam').hidden = false; $('camShot').focus();
+      if (!media.paused) media.pause();
+      return;
+    } catch (e) {
+      toast(e && e.name === 'NotAllowedError' ? 'Kamera nicht erlaubt. Im Browser den Kamerazugriff zulassen.' : 'Keine Kamera gefunden.', 4500);
+      return;
+    }
+  }
+  toast('Kamera geht hier nur über die Bildauswahl. In der heruntergeladenen Loopdeck.html läuft sie direkt.', 5000);
+  $('camIn').click();
+}
+function closeCamera(){
+  clearInterval(camTimer); camTimer = null; $('camCount').textContent = '';
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; $('camVid').srcObject = null; $('cam').hidden = true;
+}
+function shoot(){
+  const v = $('camVid'); if (!v.videoWidth || !camTarget) return;
+  const k = Math.min(1, 320 / Math.max(v.videoWidth, v.videoHeight)), c = el('canvas');
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  const g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, c.width, c.height);
+  camTarget.img = c.toDataURL('image/jpeg', .82);
+  closeCamera(); render(); toast('Foto übernommen');
+}
+$('camShot').onclick = shoot;
+$('camCancel').onclick = closeCamera;
+$('camTimer').onclick = () => {
+  if (camTimer) return;
+  let n = 3; $('camCount').textContent = n;
+  camTimer = setInterval(() => { n--; if (n > 0) $('camCount').textContent = n; else { clearInterval(camTimer); camTimer = null; shoot(); } }, 1000);
+};
+document.addEventListener('keydown', e => {
+  if ($('cam').hidden) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeCamera(); }
+  else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); shoot(); }
+  else if (e.key !== 'Tab') e.stopImmediatePropagation();
+}, true);
+$('sigImgIn').onchange = e => {
+  const f = e.target.files[0], sg = sigImgTarget; e.target.value = '';
+  if (!f || !sg) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { sg.img = thumbFrom(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(url); render(); };
+  im.onerror = () => { URL.revokeObjectURL(url); toast('Dieses Bild lässt sich nicht lesen.', 3000); };
+  im.src = url;
+};
+
+
+// ---------- Darstellung ----------
+function updateRegion(){
+  const has = S.a != null && S.b != null;
+  region.style.display = has ? 'block' : 'none';
+  if (has) { region.style.left = pct(S.a) + '%'; region.style.width = (pct(S.b) - pct(S.a)) + '%'; }
+  region.classList.toggle('on', S.on);
+  $('loopRead').textContent = (S.a == null && S.b == null) ? '–' : `A ${S.a != null ? fmt(S.a) : '…'}  B ${S.b != null ? fmt(S.b) : '…'}${S.on ? '  ●' : ''}`;
+}
+
+function renderTimeline(){
+  updateRegion();
+  $('setA').classList.toggle('set', S.a != null);
+  $('setB').classList.toggle('set', S.b != null);
+  $('loopOn').classList.toggle('on', S.on);
+  $('mp3Loop').disabled = !(S.a != null && S.b != null);
+  $('mp3LoopHint').textContent = (S.a != null && S.b != null) ? `${fmt(S.a)} → ${fmt(S.b)}` : 'A und B setzen';
+
+  pins.innerHTML = '';
+  for (const m of S.markers) {
+    const p = el('div', 'pin'); p.style.left = pct(m.t) + '%';
+    p.appendChild(el('div', 'line'));
+    const c = el('div', 'chip'); c.title = `${m.name} · ${fmt(m.t)} (klicken springt hin, ziehen verschiebt)`;
+    if (S.sigView === 'img' && m.img) { c.classList.add('pic'); const im = el('img'); im.src = m.img; im.alt = m.name; c.appendChild(im); }
+    else c.textContent = m.name || ' ';
+    p.appendChild(c); pins.appendChild(p);
+    draggable(c, p, t => (m.t = t), () => seek(m.t), () => { S.markers.sort((x, y) => x.t - y.t); render(); });
+  }
+  for (const k of ['a', 'b']) {
+    if (S[k] == null) continue;
+    const h = el('div', 'handle'); h.style.left = pct(S[k]) + '%';
+    h.title = (k === 'a' ? 'Loop-Start ' : 'Loop-Ende ') + fmt(S[k]) + ' (ziehen zum Anpassen)';
+    pins.appendChild(h);
+    draggable(h, h, t => {
+      t = k === 'a' ? Math.min(t, (S.b != null ? S.b : dur()) - .05) : Math.max(t, (S.a != null ? S.a : 0) + .05);
+      S[k] = t; const L = curLoop(); if (L) L[k] = t; return t;
+    }, () => seek(S[k]), () => render());
+  }
+
+  looplane.innerHTML = '';
+  const rows = [];
+  for (const L of S.loops) {
+    let r = rows.findIndex(end => end <= L.a); if (r < 0) { r = rows.length; rows.push(0); } rows[r] = L.b;
+    const c = el('div', 'cap' + (L.id === S.cur ? ' cur' : ''));
+    c.style.left = pct(L.a) + '%'; c.style.width = Math.max(.8, pct(L.b) - pct(L.a)) + '%'; c.style.top = (r * 16) + 'px';
+    c.textContent = L.name; c.title = `${L.name} · ${fmt(L.a)} → ${fmt(L.b)} (klicken spielt den Loop)`;
+    c.onclick = () => useLoop(L); looplane.appendChild(c);
+  }
+  looplane.style.height = (Math.max(1, rows.length) * 16 + 2) + 'px';
+  tick();
+}
+
+function row(list, timeText, onTime, item, onName, onDel, cls){
+  const li = el('li'); if (cls) li.className = cls;
+  const t = el('button', 't'); t.textContent = timeText; t.onclick = onTime;
+  const inp = el('input'); inp.value = item.name; inp.setAttribute('aria-label', 'Name');
+  inp.oninput = () => { item.name = inp.value; onName(); };
+  inp.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); };
+  const x = el('button', 'x'); x.textContent = '×'; x.title = 'Löschen'; x.setAttribute('aria-label', 'Löschen'); x.onclick = onDel;
+  li.append(t, inp, x); list.appendChild(li);
+}
+
+function renderLists(){
+  const mL = $('mList'), lL = $('lList');
+  mL.innerHTML = ''; lL.innerHTML = '';
+  $('mCount').textContent = S.markers.length ? '· ' + S.markers.length : ''; $('lCount').textContent = S.loops.length ? '· ' + S.loops.length : '';
+  renderMarkerList(mL);
+  if (!S.loops.length) { const li = el('li', 'none'); li.textContent = 'A und B setzen, dann Merken drücken'; lL.appendChild(li); }
+  for (const L of S.loops) row(lL, `${fmt(L.a)}–${fmt(L.b)}`, () => useLoop(L), L, renderTimeline,
+    () => { S.loops = S.loops.filter(z => z !== L); if (S.cur === L.id) S.cur = null; render(); }, L.id === S.cur ? 'cur' : '');
+}
+
+function renderMarkerList(ul){
+  const names = [...new Set(S.markers.map(m => m.name).filter(Boolean))];
+  $('markerNames').innerHTML = ''; for (const n of names) { const o = el('option'); o.value = n; $('markerNames').appendChild(o); }
+  if (!S.markers.length) { const li = el('li', 'none'); li.textContent = 'M drücken setzt einen Marker'; ul.appendChild(li); return; }
+  for (const m of S.markers) {
+    const li = el('li', 's');
+    const t = el('button', 't'); t.textContent = fmt(m.t); t.onclick = () => seek(m.t);
+    const inp = el('input'); inp.value = m.name; inp.setAttribute('aria-label', 'Name oder Beschreibung'); inp.setAttribute('list', 'markerNames');
+    inp.oninput = () => { m.name = inp.value; renderTimeline(); };
+    inp.onchange = () => { const twin = S.markers.find(o => o !== m && o.name === m.name && o.img); if (twin && !m.img) { m.img = twin.img; render(); } };
+    inp.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); };
+    const th = el('span');
+    if (m.img) {
+      const im = el('img', 'thumb'); im.src = m.img; im.alt = ''; im.title = 'Bild entfernen'; im.style.cursor = 'pointer';
+      im.onclick = () => { m.img = null; render(); }; th.appendChild(im);
+    }
+    const cam = el('button', 'mini'); cam.textContent = 'Foto'; cam.title = 'Kamera einschalten und ein Foto aufnehmen';
+    cam.onclick = () => openCamera(m);
+    const up = el('button', 'mini'); up.textContent = 'Bild'; up.title = 'Eigenes Foto oder Bild wählen';
+    up.onclick = () => { sigImgTarget = m; $('sigImgIn').click(); };
+    const x = el('button', 'x'); x.textContent = '×'; x.title = 'Marker löschen'; x.setAttribute('aria-label', 'Marker löschen');
+    x.onclick = () => { S.markers = S.markers.filter(z => z !== m); render(); };
+    li.append(t, inp, th, cam, up, x); ul.appendChild(li);
+  }
+}
+function render(){ renderTimeline(); renderLists(); }
+
+// ---------- Tastatur ----------
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject('full'); return; }
+  if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey || !S.file) return;
+  const k = e.key;
+  if (k === ' ') { e.preventDefault(); toggle(); }
+  else if (k === 'ArrowLeft') { e.preventDefault(); seek(media.currentTime - 5); }
+  else if (k === 'ArrowRight') { e.preventDefault(); seek(media.currentTime + 5); }
+  else if (k === 'i' || k === 'I') setA();
+  else if (k === 'o' || k === 'O') setB();
+  else if (k === 'l' || k === 'L') toggleLoop();
+  else if (k === 'm' || k === 'M') addMarker();
+  else if (k === '[') setSpeed(media.playbackRate - .05);
+  else if (k === ']') setSpeed(media.playbackRate + .05);
+});
+
+// ---------- Projekt ----------
+function stateObj(){
+  return { app: 'Loopdeck', version: 1, media: S.name, speed: media.playbackRate, mode: S.mode,
+    markers: S.markers.map(m => ({ t: m.t, name: m.name, img: m.img || null })), signView: S.sigView,
+    loops: S.loops.map(L => ({ a: L.a, b: L.b, name: L.name })),
+    loop: { a: S.a, b: S.b } };
+}
+function applyState(st){
+  const num = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
+  const okImg = v => typeof v === 'string' && v.startsWith('data:image/') ? v : null;
+  S.markers = [...(st.markers || []), ...(st.signs || [])].map(m => ({ id: ++S.uid, t: num(m.t ?? m.time) || 0, name: String(m.name ?? m.label ?? 'Marker'), img: okImg(m.img) }));
+  S.loops = (st.loops || st.savedLoops || []).map(L => ({ id: ++S.uid, a: num(L.a ?? L.start) || 0, b: num(L.b ?? L.end) || 0, name: String(L.name ?? L.label ?? 'Loop') }));
+  setSigView(st.signView || 'text');
+  S.markers.sort((x, y) => x.t - y.t); S.loops.sort((x, y) => x.a - y.a);
+  S.a = num(st.loop && (st.loop.a ?? st.loop.start)); S.b = num(st.loop && (st.loop.b ?? st.loop.end));
+  S.on = false; S.cur = null;
+  if (st.speed) setSpeed(+st.speed);
+  if (st.mode) setMode(st.mode);
+  render();
+}
+function importJson(text){
+  if (!S.file) { toast('Erst die passende Video- oder Audiodatei öffnen, dann die Marker laden.', 4000); return; }
+  try { applyState(JSON.parse(text)); toast(`${S.markers.length} Marker und ${S.loops.length} Loops geladen`); }
+  catch (e) { toast('Die Datei enthält keine lesbaren Marker.', 3500); }
+}
+async function packProject(mediaName, mediaBlob, state){
+  if (typeof JSZip === 'undefined') throw new Error('Packer konnte nicht geladen werden');
+  const zip = new JSZip();
+  zip.file('loopdeck.json', JSON.stringify(state, null, 2));
+  zip.file('medien/' + mediaName, mediaBlob);
+  return zip.generateAsync({ type: 'blob', compression: 'STORE' });
+}
+let busy = false;
+async function mediaFor(audioOnly){
+  const st = stateObj();
+  if (!audioOnly) return { name: S.name, blob: S.file, st };
+  if (!S.buffer) throw new Error('die Tonspur ist noch nicht bereit');
+  const blob = await encodeMp3(0, S.buffer.duration, 'Ton wird umgewandelt');
+  st.mode = 'audio'; st.media = baseName() + '.mp3';
+  return { name: st.media, blob, st };
+}
+function blobToBase64(blob){
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+}
+function escHtml(t){ return String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+async function buildDeck(m){
+  toast('Loopdeck wird gebaut …', 60000);
+  const payload = JSON.stringify({ name: m.name, type: m.blob.type || TYPES[(m.name.split('.').pop() || '').toLowerCase()] || '', state: m.st, data: await blobToBase64(m.blob) }).replace(/</g, '\\u003c');
+  return PROGRAM_SRC
+    .replace('<title>Loopdeck</title>', '<title>Loopdeck · ' + escHtml(baseName()) + '</title>')
+    .replace('<script id="app">', '<script id="embed" type="application/json">' + payload + '<\/script>\n<script id="app">');
+}
+async function saveProject(kind = 'full'){
+  if (!S.file || busy) return;
+  busy = true;
+  try {
+    if (kind === 'json') {
+      await saveFile(baseName() + ' Marker.json', JSON.stringify(stateObj(), null, 2));
+    } else if (kind === 'full' || kind === 'audio') {
+      const m = await mediaFor(kind === 'audio');
+      toast('Projekt wird gepackt …', 60000);
+      await saveFile(baseName() + (kind === 'audio' ? ' Projekt Ton.zip' : ' Projekt.zip'), await packProject(m.name, m.blob, m.st));
+    } else {
+      const m = await mediaFor(kind === 'deckAudio');
+      await saveFile(baseName() + (kind === 'deckAudio' ? ' Loopdeck Ton.html' : ' Loopdeck.html'), await buildDeck(m));
+    }
+  } catch (e) { toast('Sichern fehlgeschlagen: ' + e.message, 4500); }
+  finally { busy = false; }
+}
+async function openProject(f){
+  if (typeof JSZip === 'undefined') { toast('Packer konnte nicht geladen werden.', 3500); return; }
+  try {
+    toast('Projekt wird geöffnet …', 60000);
+    const zip = await JSZip.loadAsync(f);
+    const js = zip.file('loopdeck.json') || zip.file('hoerpult.json'); if (!js) throw new Error('keine Loopdeck-Projektdaten gefunden');
+    const st = JSON.parse(await js.async('string'));
+    const mf = Object.values(zip.files).find(z => !z.dir && z.name.startsWith('medien/'));
+    if (!mf) throw new Error('kein Medium im Paket');
+    const name = mf.name.slice(7), ext = (name.split('.').pop() || '').toLowerCase();
+    const file = new File([await mf.async('blob')], name, { type: TYPES[ext] || '' });
+    await loadMedia(file, st);
+    toast(`Projekt geöffnet · ${S.markers.length} Marker, ${S.loops.length} Loops`, 3000);
+  } catch (e) { toast('Projekt lässt sich nicht öffnen: ' + e.message, 4500); }
+}
+
+// ---------- Menüs ----------
+const pops = [['mp3Btn','mp3Pop'], ['saveBtn','savePop'], ['shareBtn','sharePop']];
+for (const [b, p] of pops) $(b).onclick = e => {
+  e.stopPropagation();
+  const open = $(p).hidden;
+  pops.forEach(([, q]) => $(q).hidden = true);
+  if (open) { if (p === 'savePop') updateSaveHints(); $(p).hidden = false; }
+};
+document.addEventListener('click', e => pops.forEach(([, p]) => { if (!$(p).hidden && !$(p).contains(e.target)) $(p).hidden = true; }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') pops.forEach(([, p]) => $(p).hidden = true); });
+const closeAll = () => pops.forEach(([, p]) => $(p).hidden = true);
+
+function mb(bytes){ return bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + ' GB' : Math.max(.1, bytes / 1e6).toFixed(1) + ' MB'; }
+function updateSaveHints(){
+  if (!S.file) return;
+  const vid = S.isVideo ? 'Mit Video' : 'Mit Originaldatei';
+  document.querySelectorAll('#savePop .lbl-v').forEach(x => x.textContent = vid);
+  const mp3 = S.buffer ? S.buffer.duration * 192000 / 8 : 0;
+  $('saveFullHint').textContent = `${S.name} · ca. ${mb(S.file.size)}`;
+  const deckSize = S.file.size * 1.34 + 60000;
+  $('deckFullHint').textContent = `${S.name} · ca. ${mb(deckSize)}` + (deckSize > 80e6 ? ' · sehr groß, besser nur mit Ton' : '');
+  for (const [id, f] of [['saveAudio', 1], ['deckAudio', 1.34]]) {
+    $(id).disabled = !S.buffer;
+    $(id + 'Hint').textContent = S.buffer ? `Ton als MP3 · ca. ${mb(mp3 * f + (f > 1 ? 60000 : 0))}` : 'Tonspur wird noch berechnet';
+  }
+}
+$('deckFull').onclick = () => { closeAll(); saveProject('deckFull'); };
+$('deckAudio').onclick = () => { closeAll(); saveProject('deckAudio'); };
+$('saveFull').onclick = () => { closeAll(); saveProject('full'); };
+$('saveAudio').onclick = () => { closeAll(); saveProject('audio'); };
+$('saveJson').onclick = () => { closeAll(); saveProject('json'); };
+$('mp3All').onclick = () => { closeAll(); exportMp3(false); };
+$('mp3Loop').onclick = () => { closeAll(); exportMp3(true); };
+$('shareFile').onclick = () => { closeAll(); saveFile('Loopdeck.html', PROGRAM_SRC); };
+
+// ---------- Ton als MP3 ----------
+async function encodeMp3(from, to, label){
+  if (typeof lamejs === 'undefined') throw new Error('MP3-Encoder konnte nicht geladen werden');
+  const buf = S.buffer, ch = Math.min(2, buf.numberOfChannels), sr = buf.sampleRate;
+  const enc = new lamejs.Mp3Encoder(ch, sr, 192);
+  const L = buf.getChannelData(0), R = ch > 1 ? buf.getChannelData(1) : null;
+  const s0 = Math.floor(from * sr), s1 = Math.min(L.length, Math.floor(to * sr)), BLK = 1152, out = [];
+  const conv = (src, a, b) => { const o = new Int16Array(b - a); for (let i = a; i < b; i++) { let v = src[i]; v = v < -1 ? -1 : v > 1 ? 1 : v; o[i - a] = v < 0 ? v * 32768 : v * 32767; } return o; };
+  let i = s0;
+  await new Promise(done => (function step(){
+    const until = performance.now() + 30;
+    while (i < s1 && performance.now() < until) {
+      const e = Math.min(s1, i + BLK);
+      const data = R ? enc.encodeBuffer(conv(L, i, e), conv(R, i, e)) : enc.encodeBuffer(conv(L, i, e));
+      if (data.length) out.push(new Uint8Array(data));
+      i = e;
+    }
+    toast(label + ' … ' + Math.round((i - s0) / Math.max(1, s1 - s0) * 100) + ' %', 60000);
+    i < s1 ? setTimeout(step, 0) : done();
+  })());
+  const tail = enc.flush(); if (tail.length) out.push(new Uint8Array(tail));
+  return new Blob(out, { type: 'audio/mpeg' });
+}
+async function exportMp3(loopOnly){
+  if (busy) return;
+  if (!S.buffer) { toast('Die Tonspur ist noch nicht bereit.', 3000); return; }
+  busy = true;
+  try {
+    const from = loopOnly ? S.a : 0, to = loopOnly ? S.b : S.buffer.duration;
+    const blob = await encodeMp3(from, to, 'MP3 wird erstellt');
+    const suffix = loopOnly ? ' Loop ' + fmt(from).replace(':', '-').replace('.', '_') : '';
+    await saveFile(baseName() + suffix + '.mp3', blob);
+  } catch (e) { toast('MP3 konnte nicht erstellt werden: ' + e.message, 4000); }
+  finally { busy = false; }
+}
+
+setSpeed(1);
+render();
+// Der Link zur Übersicht gilt nur, wenn Loopdeck auf der eigenen Website läuft
+if (inArtifact || location.protocol === 'file:' || document.getElementById('embed')) $('backLink').remove();
+
+// Eingebettetes Medium laden, wenn diese Datei ein fertiges Loopdeck ist
+(function loadEmbedded(){
+  const em = document.getElementById('embed'); if (!em) return;
+  try {
+    const d = JSON.parse(em.textContent);
+    const bin = atob(d.data), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    loadMedia(new File([bytes], d.name, { type: d.type || '' }), d.state)
+      .then(() => toast(`Geladen · ${S.markers.length} Marker, ${S.loops.length} Loops`, 3000));
+  } catch (e) { toast('Das eingebettete Medium ließ sich nicht laden.', 4000); }
+})();
+</script>
+</body>
+</html>
